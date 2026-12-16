@@ -1,0 +1,86 @@
+@if (project.error(); as error) {
+  <app-page-header title="Project" backLink="/projects" backLabel="Projects" />
+  <app-error-state [error]="error" (retry)="project.reload()" />
+} @else if (project.hasValue()) {
+  <!-- @let gives a value a shorter name in the template. -->
+  @let currentProject = project.value();
+
+  <app-page-header [title]="currentProject.name" backLink="/projects" backLabel="Projects">
+    @if (canManage()) {
+      <a class="btn btn-secondary" [routerLink]="['/projects', projectId(), 'edit']">
+        Edit project
+      </a>
+    }
+  </app-page-header>
+
+  <section class="card" aria-label="Project information">
+    <dl class="details">
+      <div class="sm:col-span-2 lg:col-span-3">
+        <dt>Goal</dt>
+        <dd class="whitespace-pre-line">{{ currentProject.goal }}</dd>
+      </div>
+      <div>
+        <dt>Type</dt>
+        <dd>{{ currentProject.type }}</dd>
+      </div>
+      <div>
+        <dt>Last updated</dt>
+        <dd>{{ currentProject.updatedAt | utcDate }}</dd>
+      </div>
+      <div>
+        <dt>Owner</dt>
+        <dd>{{ canManage() ? 'You' : 'User ' + currentProject.ownerId }}</dd>
+      </div>
+      <div>
+        <dt>AI integration</dt>
+        <dd>{{ currentProject.aiIntegration ? 'On' : 'Off' }}</dd>
+      </div>
+      <div>
+        <dt>Visible to supervisors</dt>
+        <dd>{{ currentProject.supervisorVisible ? 'Yes' : 'No' }}</dd>
+      </div>
+      <div>
+        <dt>Visible to workers</dt>
+        <dd>{{ currentProject.workerVisible ? 'Yes' : 'No' }}</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="mt-8" aria-labelledby="tasks-title">
+    <div class="mb-4 flex items-center justify-between gap-4">
+      <h2 id="tasks-title" class="card-title">Tasks</h2>
+      @if (canManage()) {
+        <a class="btn btn-primary" [routerLink]="['/projects', projectId(), 'tasks', 'new']">
+          New task
+        </a>
+      }
+    </div>
+
+    @if (tasks.error(); as error) {
+      <app-error-state [error]="error" (retry)="tasks.reload()" />
+    } @else if (tasks.hasValue()) {
+      <div class="card overflow-x-auto p-0 sm:p-0">
+        @if (tasks.value().length > 0) {
+          <app-task-table
+            [tasks]="tasks.value()"
+            [canDelete]="canManage()"
+            [deletingTaskId]="deletingTaskId()"
+            (deleteTask)="deleteTask($event)"
+          />
+        } @else if (page() === 1) {
+          <app-empty-state
+            title="No tasks yet"
+            [description]="canManage() ? 'Add a task to start tracking progress.' : undefined"
+          />
+        } @else {
+          <app-empty-state title="No more tasks" />
+        }
+      </div>
+      <app-pager [(page)]="page" [pageSize]="pageSize" [itemCount]="tasks.value().length" />
+    } @else {
+      <app-loading-state message="Loading tasks…" />
+    }
+  </section>
+} @else {
+  <app-loading-state message="Loading project…" />
+}

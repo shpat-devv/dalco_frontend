@@ -1,0 +1,69 @@
+<app-page-header title="Projects" description="Your own projects and projects shared with you.">
+  <a class="btn btn-primary" routerLink="/projects/new">New project</a>
+</app-page-header>
+
+@if (projects.error(); as error) {
+  <app-error-state [error]="error" (retry)="projects.reload()" />
+} @else if (projects.hasValue()) {
+  <div class="card overflow-x-auto p-0 sm:p-0">
+    @if (projects.value().length > 0) {
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <!-- "hidden md:table-cell" hides a column on small screens. -->
+            <th scope="col" class="hidden md:table-cell">Type</th>
+            <th scope="col" class="hidden lg:table-cell">Goal</th>
+            <th scope="col" class="hidden sm:table-cell">Last updated</th>
+            <th scope="col"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (project of projects.value(); track project.id) {
+            <tr>
+              <td class="wrap-anywhere">
+                <a class="link" [routerLink]="['/projects', project.id]">{{ project.name }}</a>
+                @if (!canManage(project)) {
+                  <span class="badge ml-2">Shared with you</span>
+                }
+              </td>
+              <td class="hidden wrap-anywhere md:table-cell">{{ project.type }}</td>
+              <td class="hidden max-w-xs truncate lg:table-cell">{{ project.goal }}</td>
+              <td class="hidden whitespace-nowrap sm:table-cell">
+                {{ project.updatedAt | utcDate }}
+              </td>
+              <td>
+                @if (canManage(project)) {
+                  <div class="flex justify-end">
+                    <button
+                      type="button"
+                      class="btn btn-danger"
+                      [attr.aria-label]="'Delete ' + project.name"
+                      [disabled]="deletingProjectId() === project.id"
+                      (click)="deleteProject(project)"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    } @else if (page() === 1) {
+      <app-empty-state
+        title="No projects yet"
+        description="Create your first project to start adding tasks."
+      >
+        <a class="btn btn-primary" routerLink="/projects/new">New project</a>
+      </app-empty-state>
+    } @else {
+      <app-empty-state title="No more projects" />
+    }
+  </div>
+
+  <app-pager [(page)]="page" [pageSize]="pageSize" [itemCount]="projects.value().length" />
+} @else {
+  <app-loading-state message="Loading projects…" />
+}

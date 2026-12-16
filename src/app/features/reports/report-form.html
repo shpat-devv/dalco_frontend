@@ -1,0 +1,27 @@
+<h3 class="font-semibold">Add a report</h3>
+
+<form class="mt-4 space-y-5" [formGroup]="form" (ngSubmit)="save()">
+  <app-form-field
+    label="Message"
+    fieldId="message"
+    hint="What did you do? At most 300 characters"
+    [control]="form.controls.message"
+  >
+    <textarea class="input" id="message" rows="3" formControlName="message"></textarea>
+  </app-form-field>
+
+  <app-form-field
+    label="Difficulties"
+    fieldId="difficulties"
+    hint="Write “None” if there were no difficulties. At most 300 characters"
+    [control]="form.controls.difficulties"
+  >
+    <textarea class="input" id="difficulties" rows="3" formControlName="difficulties"></textarea>
+  </app-form-field>
+
+  <app-form-error [message]="serverError()" />
+
+  <button type="submit" class="btn btn-primary" [disabled]="isSaving()">
+    {{ isSaving() ? 'Adding…' : 'Add report' }}
+  </button>
+</form>

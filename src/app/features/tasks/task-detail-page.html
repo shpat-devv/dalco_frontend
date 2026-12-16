@@ -1,0 +1,65 @@
+@if (details.error(); as error) {
+  <app-page-header title="Task" backLink="/tasks" backLabel="My tasks" />
+  <app-error-state [error]="error" (retry)="details.reload()" />
+} @else if (details.hasValue()) {
+  @let task = details.value().task;
+  @let project = details.value().project;
+
+  <app-page-header
+    [title]="task.name"
+    [backLink]="project ? ['/projects', project.id] : '/tasks'"
+    [backLabel]="project ? project.name : 'My tasks'"
+  >
+    @if (permissions().edit) {
+      <a class="btn btn-secondary" [routerLink]="['/tasks', task.id, 'edit']">Edit task</a>
+    }
+  </app-page-header>
+
+  <div class="space-y-6">
+    <section class="card" aria-label="Task information">
+      <div class="mb-6 flex flex-wrap items-center gap-4">
+        <div class="min-w-48 flex-1"><app-progress-bar [value]="task.progress" /></div>
+        <span class="badge" [class.badge-success]="task.completed">
+          {{ task.completed ? 'Completed' : 'Open' }}
+        </span>
+      </div>
+
+      <dl class="details">
+        <div class="sm:col-span-2 lg:col-span-3">
+          <dt>Goal</dt>
+          <dd class="whitespace-pre-line">{{ task.goal }}</dd>
+        </div>
+        <div>
+          <dt>Update every</dt>
+          <dd>{{ task.updateFrequency }} {{ task.updateFrequency === 1 ? 'day' : 'days' }}</dd>
+        </div>
+        <div>
+          <dt>Last updated</dt>
+          <dd>{{ task.updatedAt | utcDate }}</dd>
+        </div>
+        <div>
+          <dt>Supervisor</dt>
+          <dd>{{ task.supervisorId === null ? 'Unassigned' : userLabel(task.supervisorId) }}</dd>
+        </div>
+        <div class="sm:col-span-2 lg:col-span-3">
+          <dt>Workers</dt>
+          <dd class="flex flex-wrap gap-2">
+            @for (workerId of task.workerIds; track workerId) {
+              <span class="badge">{{ userLabel(workerId) }}</span>
+            } @empty {
+              None
+            }
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    @if (permissions().updateProgress) {
+      <app-task-progress-form [task]="task" (updated)="showUpdatedTask($event)" />
+    }
+
+    <app-task-reports [taskId]="task.id" [canSubmit]="permissions().submitReport" />
+  </div>
+} @else {
+  <app-loading-state message="Loading task…" />
+}

@@ -1,0 +1,67 @@
+<app-page-header title="Account" />
+
+@if (authService.currentUser(); as user) {
+  <div class="max-w-3xl space-y-6">
+    <section class="card" aria-labelledby="profile-title">
+      <h2 id="profile-title" class="card-title mb-4">Profile</h2>
+      <dl class="details lg:grid-cols-2">
+        <div>
+          <dt>Username</dt>
+          <dd>{{ user.username }}</dd>
+        </div>
+        <div>
+          <dt>Email</dt>
+          <dd>{{ user.email }}</dd>
+        </div>
+        <div>
+          <dt>Role</dt>
+          <dd>{{ user.role }}</dd>
+        </div>
+        <div>
+          <dt>User id</dt>
+          <dd>{{ user.id }}</dd>
+        </div>
+      </dl>
+      <p class="mt-4 text-sm text-slate-600">
+        Give your user id to a project owner who wants to add you to a task.
+      </p>
+    </section>
+
+    <section class="card" aria-labelledby="sessions-title">
+      <h2 id="sessions-title" class="card-title">Log out</h2>
+      <div class="mt-4 flex flex-wrap gap-3">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="isBusy()"
+          (click)="authService.logout()"
+        >
+          Log out on this device
+        </button>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="isBusy()"
+          (click)="logoutEverywhere()"
+        >
+          Log out on all devices
+        </button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="delete-title">
+      <h2 id="delete-title" class="card-title">Delete account</h2>
+      <p class="mt-1 text-sm text-slate-600">
+        This also deletes your projects, tasks and reports. It cannot be undone.
+      </p>
+      <button
+        type="button"
+        class="btn btn-danger mt-4"
+        [disabled]="isBusy()"
+        (click)="deleteAccount()"
+      >
+        Delete account
+      </button>
+    </section>
+  </div>
+}

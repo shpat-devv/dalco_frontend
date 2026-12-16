@@ -1,0 +1,44 @@
+<table class="table">
+  <thead>
+    <tr>
+      <th scope="col">Name</th>
+      <th scope="col" class="w-2/5">Progress</th>
+      <th scope="col" class="hidden sm:table-cell">Status</th>
+      <th scope="col" class="hidden md:table-cell">Last updated</th>
+      @if (canDelete()) {
+        <th scope="col"><span class="sr-only">Actions</span></th>
+      }
+    </tr>
+  </thead>
+  <tbody>
+    @for (task of tasks(); track task.id) {
+      <tr>
+        <td class="wrap-anywhere">
+          <a class="link" [routerLink]="['/tasks', task.id]">{{ task.name }}</a>
+        </td>
+        <td><app-progress-bar [value]="task.progress" [label]="'Progress of ' + task.name" /></td>
+        <td class="hidden sm:table-cell">
+          <span class="badge" [class.badge-success]="task.completed">
+            {{ task.completed ? 'Completed' : 'Open' }}
+          </span>
+        </td>
+        <td class="hidden whitespace-nowrap md:table-cell">{{ task.updatedAt | utcDate }}</td>
+        @if (canDelete()) {
+          <td>
+            <div class="flex justify-end">
+              <button
+                type="button"
+                class="btn btn-danger"
+                [attr.aria-label]="'Delete ' + task.name"
+                [disabled]="deletingTaskId() === task.id"
+                (click)="deleteTask.emit(task)"
+              >
+                Delete
+              </button>
+            </div>
+          </td>
+        }
+      </tr>
+    }
+  </tbody>
+</table>

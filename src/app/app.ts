@@ -1,12 +1,12 @@
-import { Component, signal } from '@angular/core';
+import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
+import { ConfirmDialog } from './shared/components/confirm-dialog';
+import { NotificationList } from './shared/components/notification-list';
 
+/** The outermost component. The frame with the menu is in layout/shell.ts. */
 @Component({
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, ConfirmDialog, NotificationList],
   selector: 'app-root',
-  styleUrl: './app.css',
   templateUrl: './app.html',
 })
-export class App {
-  protected readonly title = signal('dalco-frontend');
-}
+export class App {}

@@ -1,0 +1,48 @@
+<section class="card" aria-labelledby="reports-title">
+  <h2 id="reports-title" class="card-title">Reports</h2>
+
+  @if (reports.error(); as error) {
+    <div class="mt-4"><app-error-state [error]="error" (retry)="reports.reload()" /></div>
+  } @else if (reports.hasValue()) {
+    @if (reports.value().length > 0) {
+      <ul class="mt-2 divide-y divide-slate-200">
+        @for (report of reports.value(); track report.id) {
+          <li class="flex flex-wrap items-start justify-between gap-4 py-4">
+            <div class="min-w-0 flex-1 basis-64 text-sm">
+              <a class="link" [routerLink]="['/reports', report.id]">Report {{ report.id }}</a>
+              <span class="text-slate-600"> by {{ authorLabel(report) }}</span>
+              <p class="mt-2 wrap-anywhere whitespace-pre-line">{{ report.message }}</p>
+              <p class="mt-2 wrap-anywhere whitespace-pre-line text-slate-600">
+                <span class="font-medium">Difficulties:</span> {{ report.difficulties }}
+              </p>
+            </div>
+            @if (canDelete(report)) {
+              <button
+                type="button"
+                class="btn btn-danger"
+                [attr.aria-label]="'Delete report ' + report.id"
+                [disabled]="deletingReportId() === report.id"
+                (click)="deleteReport(report)"
+              >
+                Delete
+              </button>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <app-empty-state [title]="page() === 1 ? 'No reports yet' : 'No more reports'" />
+    }
+    <app-pager [(page)]="page" [pageSize]="pageSize" [itemCount]="reports.value().length" />
+  } @else {
+    <app-loading-state message="Loading reports…" />
+  }
+
+  <div class="mt-4 border-t border-slate-200 pt-6">
+    @if (canSubmit()) {
+      <app-report-form [taskId]="taskId()" (created)="reports.reload()" />
+    } @else {
+      <p class="text-sm text-slate-600">Only workers of this task can add reports.</p>
+    }
+  </div>
+</section>

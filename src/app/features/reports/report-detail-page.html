@@ -1,0 +1,42 @@
+@if (report.error(); as error) {
+  <app-page-header title="Report" backLink="/tasks" backLabel="My tasks" />
+  <app-error-state [error]="error" (retry)="report.reload()" />
+} @else if (report.hasValue()) {
+  @let currentReport = report.value();
+
+  <app-page-header
+    [title]="'Report ' + currentReport.id"
+    [backLink]="['/tasks', currentReport.taskId]"
+    backLabel="Task"
+  >
+    @if (canDelete()) {
+      <button
+        type="button"
+        class="btn btn-danger"
+        [disabled]="isDeleting()"
+        (click)="deleteReport(currentReport)"
+      >
+        Delete report
+      </button>
+    }
+  </app-page-header>
+
+  <section class="card" aria-label="Report">
+    <dl class="details">
+      <div class="sm:col-span-2 lg:col-span-3">
+        <dt>Message</dt>
+        <dd class="whitespace-pre-line">{{ currentReport.message }}</dd>
+      </div>
+      <div class="sm:col-span-2 lg:col-span-3">
+        <dt>Difficulties</dt>
+        <dd class="whitespace-pre-line">{{ currentReport.difficulties }}</dd>
+      </div>
+      <div>
+        <dt>Author</dt>
+        <dd>{{ canDelete() ? 'You' : 'User ' + currentReport.authorId }}</dd>
+      </div>
+    </dl>
+  </section>
+} @else {
+  <app-loading-state message="Loading report…" />
+}

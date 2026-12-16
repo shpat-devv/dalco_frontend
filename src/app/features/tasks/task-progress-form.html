@@ -1,0 +1,31 @@
+<section class="card" aria-labelledby="progress-title">
+  <h2 id="progress-title" class="card-title">Update progress</h2>
+
+  <form class="mt-4 space-y-5" [formGroup]="form" (ngSubmit)="save()">
+    <div>
+      <label class="mb-2 flex justify-between text-sm font-medium" for="progress-slider">
+        Progress
+        <span class="tabular-nums">{{ form.controls.progress.value }}%</span>
+      </label>
+      <input
+        class="w-full accent-brand-600"
+        id="progress-slider"
+        type="range"
+        min="0"
+        max="100"
+        formControlName="progress"
+      />
+    </div>
+
+    <label class="flex gap-3 text-sm">
+      <input class="checkbox" type="checkbox" formControlName="completed" />
+      Completed (sets the progress to 100%)
+    </label>
+
+    <app-form-error [message]="serverError()" />
+
+    <button type="submit" class="btn btn-primary" [disabled]="isSaving()">
+      {{ isSaving() ? 'Saving…' : 'Save progress' }}
+    </button>
+  </form>
+</section>

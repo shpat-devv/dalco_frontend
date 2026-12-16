@@ -1,0 +1,106 @@
+<app-page-header
+  [title]="isEditing() ? 'Edit task' : 'New task'"
+  [description]="project.hasValue() ? 'Project: ' + project.value().name : undefined"
+  [backLink]="cancelLink()"
+  [backLabel]="isEditing() ? 'Task' : 'Project'"
+/>
+
+@if (isForbidden()) {
+  <div class="card">
+    <app-empty-state title="Only the project owner can create and edit tasks" />
+  </div>
+} @else if (task.error() ?? project.error(); as error) {
+  <app-error-state [error]="error" (retry)="reload()" />
+} @else if (!project.hasValue()) {
+  <app-loading-state />
+} @else {
+  <form class="card max-w-2xl space-y-6" [formGroup]="form" (ngSubmit)="save()">
+    <app-form-field label="Name" fieldId="name" [control]="form.controls.name">
+      <input class="input" id="name" type="text" formControlName="name" />
+    </app-form-field>
+
+    <app-form-field
+      label="Goal"
+      fieldId="goal"
+      hint="At most 300 characters"
+      [control]="form.controls.goal"
+    >
+      <textarea class="input" id="goal" rows="3" formControlName="goal"></textarea>
+    </app-form-field>
+
+    <div class="grid gap-6 sm:grid-cols-2">
+      <app-form-field
+        label="Update every (days)"
+        fieldId="updateFrequency"
+        [control]="form.controls.updateFrequency"
+      >
+        <input
+          class="input"
+          id="updateFrequency"
+          type="number"
+          min="1"
+          max="365"
+          formControlName="updateFrequency"
+        />
+      </app-form-field>
+
+      <app-form-field label="Progress (%)" fieldId="progress" [control]="form.controls.progress">
+        <input
+          class="input"
+          id="progress"
+          type="number"
+          min="0"
+          max="100"
+          formControlName="progress"
+        />
+      </app-form-field>
+    </div>
+
+    <label class="flex gap-3 text-sm">
+      <input class="checkbox" type="checkbox" formControlName="completed" />
+      Completed (sets the progress to 100%)
+    </label>
+
+    <div class="space-y-6 border-t border-slate-200 pt-6">
+      <p class="text-sm text-slate-600">
+        People are entered by user id. Everyone can find their id on their Account page.
+        @if (currentUser(); as user) {
+          Yours is <strong>{{ user.id }}</strong>.
+        }
+      </p>
+
+      <app-form-field
+        label="Supervisor id"
+        fieldId="supervisorId"
+        hint="Can update the progress and read all reports"
+        [control]="form.controls.supervisorId"
+      >
+        <input
+          class="input"
+          id="supervisorId"
+          type="number"
+          min="1"
+          formControlName="supervisorId"
+        />
+      </app-form-field>
+
+      <app-form-field
+        label="Worker ids"
+        fieldId="workerIds"
+        hint="Can submit reports. Separate ids with commas, for example 3, 5, 8"
+        [control]="form.controls.workerIds"
+      >
+        <input class="input" id="workerIds" type="text" formControlName="workerIds" />
+      </app-form-field>
+    </div>
+
+    <app-form-error [message]="serverError()" />
+
+    <div class="flex flex-wrap gap-3">
+      <button type="submit" class="btn btn-primary" [disabled]="isSaving()">
+        {{ isSaving() ? 'Saving…' : 'Save task' }}
+      </button>
+      <a class="btn btn-secondary" [routerLink]="cancelLink()">Cancel</a>
+    </div>
+  </form>
+}

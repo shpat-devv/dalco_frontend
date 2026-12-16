@@ -1,0 +1,35 @@
+<a
+  href="#main-content"
+  class="sr-only z-50 bg-white focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:px-4 focus:py-2"
+  (click)="$event.preventDefault(); main.focus()"
+>
+  Skip to content
+</a>
+
+<app-navbar [isMenuOpen]="isMenuOpen()" (menuToggle)="isMenuOpen.set(!isMenuOpen())" />
+
+<div class="mx-auto flex max-w-7xl flex-col lg:flex-row">
+  <!-- "lg:block" keeps the sidebar visible on large screens, whatever isMenuOpen says. -->
+  <app-sidebar
+    id="main-menu"
+    class="shrink-0 lg:block lg:w-56"
+    [class.hidden]="!isMenuOpen()"
+    (navigate)="isMenuOpen.set(false)"
+  />
+
+  <main
+    #main
+    id="main-content"
+    tabindex="-1"
+    class="min-w-0 flex-1 px-4 py-6 outline-none sm:px-6 lg:px-8"
+  >
+    @if (authService.currentUser()) {
+      <!-- The router puts the current page here. -->
+      <router-outlet />
+    } @else if (loadError()) {
+      <app-error-state [error]="loadError()" (retry)="loadUser()" />
+    } @else {
+      <app-loading-state />
+    }
+  </main>
+</div>

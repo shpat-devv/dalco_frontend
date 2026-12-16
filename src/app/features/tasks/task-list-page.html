@@ -1,0 +1,24 @@
+<app-page-header
+  title="My tasks"
+  description="Tasks you work on or supervise, and all tasks in your own projects."
+/>
+
+@if (tasks.error(); as error) {
+  <app-error-state [error]="error" (retry)="tasks.reload()" />
+} @else if (tasks.hasValue()) {
+  <div class="card overflow-x-auto p-0 sm:p-0">
+    @if (tasks.value().length > 0) {
+      <app-task-table [tasks]="tasks.value()" />
+    } @else if (page() === 1) {
+      <app-empty-state
+        title="No tasks yet"
+        description="Tasks appear here when you add them to a project, or when somebody assigns you to one."
+      />
+    } @else {
+      <app-empty-state title="No more tasks" />
+    }
+  </div>
+  <app-pager [(page)]="page" [pageSize]="pageSize" [itemCount]="tasks.value().length" />
+} @else {
+  <app-loading-state message="Loading tasks…" />
+}
