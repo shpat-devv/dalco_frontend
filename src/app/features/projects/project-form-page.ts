@@ -83,7 +83,6 @@ export class ProjectFormPage {
       nonNullable: true,
       validators: [requiredText, Validators.maxLength(400)],
     }),
-    aiIntegration: new FormControl(false, { nonNullable: true }),
     supervisorVisible: new FormControl(false, { nonNullable: true }),
     workerVisible: new FormControl(false, { nonNullable: true }),
   });

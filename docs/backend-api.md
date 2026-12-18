@@ -55,7 +55,6 @@ ProjectCreateDto (all fields required):
 name: string (max 50),
 goal: string (max 400),
 type: string (max 50),
-aiIntegration: boolean,
 supervisorVisible: boolean,
 workerVisible: boolean
 }
@@ -190,7 +189,7 @@ that they are still true.
 | every DELETE, logout, logout-all             | 204     | empty                               |
 
 - User: `{ id, username, email, role }`
-- Project: `{ id, name, goal, type, aiIntegration, supervisorVisible, workerVisible, updatedAt, ownerId }`
+- Project: `{ id, name, goal, type, supervisorVisible, workerVisible, updatedAt, ownerId }`
 - Task: `{ id, name, goal, updateFrequency, updatedAt, progress, completed, projectId, supervisorId, workerIds }`.
   `supervisorId` is `null` when the supervisor deleted their account.
 - Report: `{ id, message, difficulties, taskId, projectId, authorId }`

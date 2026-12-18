@@ -4,7 +4,6 @@ export interface Project {
   name: string;
   goal: string;
   type: string;
-  aiIntegration: boolean;
   /** Whether supervisors of a task in this project may see the project. */
   supervisorVisible: boolean;
   /** Whether workers of a task in this project may see the project. */
@@ -19,7 +18,6 @@ export interface ProjectRequest {
   name: string;
   goal: string;
   type: string;
-  aiIntegration: boolean;
   supervisorVisible: boolean;
   workerVisible: boolean;
 }

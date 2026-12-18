@@ -10,7 +10,6 @@ import { authGuard, guestGuard } from './core/auth/auth.guards';
  * TO ADD A FEATURE: create features/<name>/<name>.routes.ts and add it to the children of the shell.
  */
 export const routes: Routes = [
-  // Pages for visitors who are not logged in.
   {
     path: 'login',
     title: 'Log in | Dalco',

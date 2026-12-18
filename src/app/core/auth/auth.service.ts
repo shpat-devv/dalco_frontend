@@ -8,12 +8,6 @@ import { UserService } from '../../services/user.service';
 import { NotificationService } from '../notifications/notification.service';
 import { TokenStorageService } from './token-storage.service';
 
-/**
- * Knows whether somebody is logged in, and who.
- *
- * - Pages use it to log in, log out and read `currentUser`.
- * - The auth interceptor uses it to get a new access token when the old one has expired.
- */
 @Service()
 export class AuthService {
   private readonly userService = inject(UserService);
