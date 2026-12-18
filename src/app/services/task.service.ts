@@ -30,6 +30,11 @@ export class TaskService {
     return this.http.post<ProjectTask>(this.url, request);
   }
 
+    /** GET /api/task/{id}/accept */
+  accept(id: number): Observable<ProjectTask> {
+    return this.http.get<ProjectTask>(`${this.url}/${id}accept`);
+  }
+
   /** PUT /api/task/{id} */
   update(id: number, request: TaskRequest): Observable<ProjectTask> {
     return this.http.put<ProjectTask>(`${this.url}/${id}`, request);
