@@ -16,6 +16,22 @@
   </app-page-header>
 
   <div class="space-y-6">
+    @if (permissions().accept) {
+      <section class="card flex flex-wrap items-center justify-between gap-4" aria-label="Accept task">
+        <p class="text-sm">You have been assigned to this task. Accept it to start working on it.</p>
+        <button
+          type="button"
+          class="btn btn-primary"
+          [disabled]="isAccepting()"
+          (click)="acceptTask(task.id)"
+        >
+          {{ isAccepting() ? 'Accepting…' : 'Accept task' }}
+        </button>
+      </section>
+    } @else if (task.accepted) {
+      <p class="text-sm"><span class="badge badge-success">You have accepted this task</span></p>
+    }
+
     <section class="card" aria-label="Task information">
       <div class="mb-6 flex flex-wrap items-center gap-4">
         <div class="min-w-48 flex-1"><app-progress-bar [value]="task.progress" /></div>
@@ -45,7 +61,13 @@
           <dt>Workers</dt>
           <dd class="flex flex-wrap gap-2">
             @for (workerId of task.workerIds; track workerId) {
-              <span class="badge">{{ userLabel(workerId) }}</span>
+              @let accepted = hasAccepted(task, workerId);
+              <span class="badge" [class.badge-success]="accepted">
+                {{ userLabel(workerId) }}
+                @if (accepted !== undefined) {
+                  · {{ accepted ? 'Accepted' : 'Not accepted yet' }}
+                }
+              </span>
             } @empty {
               None
             }

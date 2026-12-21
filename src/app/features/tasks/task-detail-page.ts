@@ -1,10 +1,17 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, input, numberAttribute } from '@angular/core';
+import { Component, computed, inject, input, numberAttribute, signal } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Observable, catchError, map, of, switchMap, throwError } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
-import { canManageProject, canSubmitReport, canUpdateProgress } from '../../core/auth/permissions';
+import {
+  canAcceptTask,
+  canManageProject,
+  canSubmitReport,
+  canUpdateProgress,
+} from '../../core/auth/permissions';
+import { getErrorMessage } from '../../core/errors/error-message';
+import { NotificationService } from '../../core/notifications/notification.service';
 import { Project } from '../../models/project.model';
 import { ProjectTask } from '../../models/task.model';
 import { ProjectService } from '../../services/project.service';
@@ -47,7 +54,10 @@ interface TaskWithProject {
 export class TaskDetailPage {
   private readonly taskService = inject(TaskService);
   private readonly projectService = inject(ProjectService);
+  private readonly notifications = inject(NotificationService);
   private readonly currentUser = inject(AuthService).currentUser;
+
+  protected readonly isAccepting = signal(false);
 
   readonly taskId = input.required({ transform: numberAttribute });
 
@@ -59,13 +69,14 @@ export class TaskDetailPage {
   protected readonly permissions = computed(() => {
     const user = this.currentUser();
     if (!this.details.hasValue()) {
-      return { edit: false, updateProgress: false, submitReport: false };
+      return { edit: false, updateProgress: false, submitReport: false, accept: false };
     }
     const { task, project } = this.details.value();
     return {
       edit: canManageProject(user, project),
       updateProgress: canUpdateProgress(user, task, project),
       submitReport: canSubmitReport(user, task),
+      accept: canAcceptTask(task),
     };
   });
 
@@ -74,6 +85,27 @@ export class TaskDetailPage {
     if (this.details.hasValue()) {
       this.details.set({ ...this.details.value(), task });
     }
+  }
+
+  /** GET /api/task/{id}/accept, then loads the task again to show the new state. */
+  protected acceptTask(taskId: number): void {
+    this.isAccepting.set(true);
+    this.taskService.accept(taskId).subscribe({
+      next: () => {
+        this.notifications.success('Task accepted.');
+        this.isAccepting.set(false);
+        this.details.reload();
+      },
+      error: (error: unknown) => {
+        this.notifications.error(getErrorMessage(error));
+        this.isAccepting.set(false);
+      },
+    });
+  }
+
+  /** Only the project owner gets `acceptedWorkerIds`, so this is undefined for everyone else. */
+  protected hasAccepted(task: ProjectTask, workerId: number): boolean | undefined {
+    return task.acceptedWorkerIds?.includes(workerId);
   }
 
   protected userLabel(userId: number): string {

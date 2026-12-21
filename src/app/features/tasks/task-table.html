@@ -21,6 +21,9 @@
           <span class="badge" [class.badge-success]="task.completed">
             {{ task.completed ? 'Completed' : 'Open' }}
           </span>
+          @if (task.accepted === false) {
+            <span class="badge">Not accepted</span>
+          }
         </td>
         <td class="hidden whitespace-nowrap md:table-cell">{{ task.updatedAt | utcDate }}</td>
         @if (canDelete()) {

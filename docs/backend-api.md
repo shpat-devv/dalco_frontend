@@ -105,6 +105,7 @@ have to be typed in by hand unless the backend adds one.
 | --------------- | ------ | ----------------------- | --------------------------------- |
 | Load task       | GET    | /api/task/{id}          | none                              |
 | Update progress | PATCH  | /api/task/{id}/progress | { progress, completed }           |
+| Accept task     | GET    | /api/task/{id}/accept   | none                              |
 | List reports    | GET    | /api/report?taskId={id} | none                              |
 | Submit report   | POST   | /api/report             | { message, difficulties, taskId } |
 | Delete report   | DELETE | /api/report/{reportId}  | none                              |
@@ -192,6 +193,8 @@ that they are still true.
 - Project: `{ id, name, goal, type, supervisorVisible, workerVisible, updatedAt, ownerId }`
 - Task: `{ id, name, goal, updateFrequency, updatedAt, progress, completed, projectId, supervisorId, workerIds }`.
   `supervisorId` is `null` when the supervisor deleted their account.
+  A worker of the task also gets `accepted: boolean` (whether they accepted it); the project owner
+  also gets `acceptedWorkerIds: number[]`. Workers accept a task with `GET /api/task/{id}/accept`.
 - Report: `{ id, message, difficulties, taskId, projectId, authorId }`
 
 ## Paging

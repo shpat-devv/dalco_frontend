@@ -30,6 +30,11 @@ export function canSubmitReport(user: User | null, task: ProjectTask): boolean {
   return user !== null && task.workerIds.includes(user.id);
 }
 
+/** Only a worker of the task who has not accepted it yet. The backend only sends `accepted` to workers. */
+export function canAcceptTask(task: ProjectTask): boolean {
+  return task.accepted === false;
+}
+
 /** Only the author. */
 export function canDeleteReport(user: User | null, report: Report): boolean {
   return user !== null && report.authorId === user.id;

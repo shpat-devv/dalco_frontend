@@ -3,6 +3,7 @@ import { Report } from '../../models/report.model';
 import { ProjectTask } from '../../models/task.model';
 import { User } from '../../models/user.model';
 import {
+  canAcceptTask,
   canDeleteReport,
   canManageProject,
   canSubmitReport,
@@ -34,6 +35,12 @@ describe('permissions', () => {
   it('only lets workers submit reports', () => {
     expect(canSubmitReport(worker, task)).toBe(true);
     expect(canSubmitReport(owner, task)).toBe(false);
+  });
+
+  it('only lets a worker accept a task they have not accepted yet', () => {
+    expect(canAcceptTask({ ...task, accepted: false })).toBe(true);
+    expect(canAcceptTask({ ...task, accepted: true })).toBe(false);
+    expect(canAcceptTask({ ...task, acceptedWorkerIds: [] })).toBe(false);
   });
 
   it('only lets the author delete a report', () => {

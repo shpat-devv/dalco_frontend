@@ -14,6 +14,8 @@ export interface ProjectTask {
   /** null when the supervisor has deleted their account. */
   supervisorId: number | null;
   workerIds: number[];
+  accepted?: boolean;
+  acceptedWorkerIds?: number[];
 }
 
 /** Body for creating and updating a task (TaskCreateDto). All fields are required. */

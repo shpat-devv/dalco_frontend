@@ -51,6 +51,7 @@ describe('API services', () => {
     [() => tasks().create(task), 'POST', '/api/task', task],
     [() => tasks().update(4, task), 'PUT', '/api/task/4', task],
     [() => tasks().updateProgress(4, progress), 'PATCH', '/api/task/4/progress', progress],
+    [() => tasks().accept(4), 'GET', '/api/task/4/accept', null],
     [() => tasks().delete(4), 'DELETE', '/api/task/4', null],
 
     [
