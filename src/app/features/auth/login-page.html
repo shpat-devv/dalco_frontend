@@ -36,6 +36,48 @@
         {{ isSubmitting() ? 'Logging in…' : 'Log in' }}
       </button>
     </form>
+
+    @if (needsVerification()) {
+      <section class="mt-6 border-t border-slate-200 pt-6" aria-labelledby="resend-title">
+        <h2 id="resend-title" class="font-semibold">Confirm your email address</h2>
+        @if (resendState() === 'sent') {
+          <p class="mt-2 text-sm text-slate-600" role="status">
+            If this address belongs to an account that is not confirmed yet, we have sent a new link
+            to it. Open the link, then log in again.
+          </p>
+        } @else {
+          <p class="mt-2 text-sm text-slate-600">
+            Open the link in the email we sent when you created your account. No email? We can send
+            a new link.
+          </p>
+          <form class="mt-4 space-y-4" [formGroup]="resendForm" (ngSubmit)="resendVerification()">
+            <app-form-field
+              label="Email"
+              fieldId="resendEmail"
+              [control]="resendForm.controls.email"
+            >
+              <input
+                class="input"
+                id="resendEmail"
+                type="email"
+                autocomplete="email"
+                formControlName="email"
+              />
+            </app-form-field>
+
+            <app-form-error [message]="resendError()" />
+
+            <button
+              type="submit"
+              class="btn btn-secondary w-full"
+              [disabled]="resendState() === 'sending'"
+            >
+              {{ resendState() === 'sending' ? 'Sending…' : 'Send a new link' }}
+            </button>
+          </form>
+        }
+      </section>
+    }
   </div>
 
   <p class="mt-6 text-center text-sm text-slate-600">

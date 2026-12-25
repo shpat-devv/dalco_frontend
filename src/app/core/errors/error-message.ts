@@ -6,9 +6,9 @@ const UNREACHABLE_MESSAGE =
 /**
  * Turns any error into a sentence for the user.
  *
- * The backend sends errors in two forms:
- * - plain text, for example "Invalid credentials."
- * - an object, for example { title: "...", status: 400, errors: { Name: ["The Name field is ..."] } }
+ * The backend sends errors as problem details (application/problem+json), for example
+ * { title: "...", status: 400, detail: "...", errors: { Name: ["The Name field is ..."] } }.
+ * `errors` (validation) is shown first, then `detail`. Older endpoints may still send plain text.
  */
 export function getErrorMessage(error: unknown): string {
   if (!(error instanceof HttpErrorResponse)) {
@@ -25,7 +25,12 @@ export function getErrorMessage(error: unknown): string {
     return error.error ? 'The server had a problem. Please try again later.' : UNREACHABLE_MESSAGE;
   }
 
-  return getValidationMessages(error.error) ?? getPlainText(error.error) ?? getStatusMessage(error);
+  return (
+    getValidationMessages(error.error) ??
+    getDetail(error.error) ??
+    getPlainText(error.error) ??
+    getStatusMessage(error)
+  );
 }
 
 /** The messages from the `errors` object, if there is one. */
@@ -36,6 +41,14 @@ function getValidationMessages(body: unknown): string | null {
 
   const messages = Object.values(body.errors as Record<string, string[]>).flat();
   return messages.length > 0 ? messages.join(' ') : null;
+}
+
+/** The `detail` of a problem details object, if there is one. */
+function getDetail(body: unknown): string | null {
+  if (typeof body !== 'object' || body === null || !('detail' in body)) {
+    return null;
+  }
+  return typeof body.detail === 'string' && body.detail.trim() !== '' ? body.detail : null;
 }
 
 function getPlainText(body: unknown): string | null {

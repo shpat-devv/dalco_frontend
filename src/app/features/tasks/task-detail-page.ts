@@ -9,6 +9,9 @@ import {
   canManageProject,
   canSubmitReport,
   canUpdateProgress,
+  canUseTaskAnalysis,
+  hasAcceptedTask,
+  isAiAvailable,
 } from '../../core/auth/permissions';
 import { getErrorMessage } from '../../core/errors/error-message';
 import { NotificationService } from '../../core/notifications/notification.service';
@@ -21,6 +24,7 @@ import { LoadingState } from '../../shared/components/loading-state';
 import { PageHeader } from '../../shared/components/page-header';
 import { ProgressBar } from '../../shared/components/progress-bar';
 import { UtcDatePipe } from '../../shared/pipes/utc-date.pipe';
+import { TaskAnalysisSection } from '../ai/task-analysis';
 import { TaskReports } from '../reports/task-reports';
 import { TaskProgressForm } from './task-progress-form';
 
@@ -36,6 +40,7 @@ interface TaskWithProject {
  * The other parts of the page are separate components:
  * - task-progress-form.ts changes the progress
  * - ../reports/task-reports.ts lists, adds and deletes reports
+ * - ../ai/task-analysis.ts is the AI analysis (owner and supervisor only, never workers)
  */
 @Component({
   selector: 'app-task-detail-page',
@@ -48,6 +53,7 @@ interface TaskWithProject {
     UtcDatePipe,
     TaskProgressForm,
     TaskReports,
+    TaskAnalysisSection,
   ],
   templateUrl: './task-detail-page.html',
 })
@@ -69,14 +75,25 @@ export class TaskDetailPage {
   protected readonly permissions = computed(() => {
     const user = this.currentUser();
     if (!this.details.hasValue()) {
-      return { edit: false, updateProgress: false, submitReport: false, accept: false };
+      return {
+        edit: false,
+        updateProgress: false,
+        submitReport: false,
+        accept: false,
+        accepted: false,
+        analysis: false,
+        aiAvailable: false,
+      };
     }
     const { task, project } = this.details.value();
     return {
       edit: canManageProject(user, project),
       updateProgress: canUpdateProgress(user, task, project),
       submitReport: canSubmitReport(user, task),
-      accept: canAcceptTask(task),
+      accept: canAcceptTask(user, task),
+      accepted: hasAcceptedTask(user, task),
+      analysis: canUseTaskAnalysis(user, task, project),
+      aiAvailable: isAiAvailable(project),
     };
   });
 

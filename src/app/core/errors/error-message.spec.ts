@@ -17,6 +17,20 @@ describe('getErrorMessage', () => {
     expect(messageFor(400, body)).toBe('Name is wrong. Goal is wrong.');
   });
 
+  it('shows the detail of a problem details object', () => {
+    const body = {
+      title: 'Forbidden',
+      status: 403,
+      detail: 'Only the owner can delete a project.',
+    };
+    expect(messageFor(403, body)).toBe('Only the owner can delete a project.');
+  });
+
+  it('prefers validation errors over the detail', () => {
+    const body = { status: 400, detail: 'See errors.', errors: { Name: ['Name is wrong.'] } };
+    expect(messageFor(400, body)).toBe('Name is wrong.');
+  });
+
   it('explains common statuses', () => {
     expect(messageFor(403)).toContain('not allowed');
     expect(messageFor(404, { title: 'Not Found', status: 404 })).toContain('does not exist');

@@ -2,7 +2,7 @@ import { Component, computed, inject, input, numberAttribute, signal } from '@an
 import { rxResource } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
-import { canManageProject } from '../../core/auth/permissions';
+import { canManageProject, canSuggestTasks } from '../../core/auth/permissions';
 import { getErrorMessage } from '../../core/errors/error-message';
 import { NotificationService } from '../../core/notifications/notification.service';
 import { ProjectTask } from '../../models/task.model';
@@ -16,10 +16,12 @@ import { PageHeader } from '../../shared/components/page-header';
 import { Pager } from '../../shared/components/pager';
 import { UtcDatePipe } from '../../shared/pipes/utc-date.pipe';
 import { PAGE_SIZE } from '../../shared/utils/paging';
+import { TaskSuggestions } from '../ai/task-suggestions';
 import { TaskTable } from '../tasks/task-table';
 
 /**
  * /projects/:projectId: GET /api/project/{id}, GET /api/task?projectId={id}, DELETE /api/task/{id}
+ * The AI task ideas are in ../ai/task-suggestions.ts.
  *
  * The project and its tasks are two separate requests, so each has its own loading and error state.
  */
@@ -34,6 +36,7 @@ import { TaskTable } from '../tasks/task-table';
     Pager,
     UtcDatePipe,
     TaskTable,
+    TaskSuggestions,
   ],
   templateUrl: './project-detail-page.html',
 })
@@ -67,6 +70,13 @@ export class ProjectDetailPage {
     () =>
       this.project.hasValue() &&
       canManageProject(this.authService.currentUser(), this.project.value()),
+  );
+
+  /** The AI task ideas: only the owner, and only when AI is switched on. */
+  protected readonly canSuggest = computed(
+    () =>
+      this.project.hasValue() &&
+      canSuggestTasks(this.authService.currentUser(), this.project.value()),
   );
 
   protected async deleteTask(task: ProjectTask): Promise<void> {

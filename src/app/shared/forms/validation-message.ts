@@ -39,5 +39,8 @@ export function getValidationMessage(errors: ValidationErrors): string {
   if (errors['userIdCount']) {
     return `Enter at most ${errors['userIdCount'].max} user ids.`;
   }
+  if (errors['skillCount']) {
+    return `Enter at most ${errors['skillCount'].max} skills.`;
+  }
   return 'This value is not valid.';
 }

@@ -11,7 +11,12 @@
         </div>
         <div>
           <dt>Email</dt>
-          <dd>{{ user.email }}</dd>
+          <dd class="flex flex-wrap items-center gap-2">
+            {{ user.email }}
+            <span class="badge" [class.badge-success]="user.emailVerified">
+              {{ user.emailVerified ? 'Confirmed' : 'Not confirmed' }}
+            </span>
+          </dd>
         </div>
         <div>
           <dt>Role</dt>

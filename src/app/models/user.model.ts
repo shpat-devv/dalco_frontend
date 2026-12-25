@@ -5,4 +5,6 @@ export interface User {
   email: string;
   /** "User" or "Admin". The backend currently has no rules that depend on it. */
   role: string;
+  /** False until the user opens the link in the verification email. */
+  emailVerified: boolean;
 }

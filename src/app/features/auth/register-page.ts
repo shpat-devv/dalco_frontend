@@ -9,7 +9,10 @@ import { AccessibleField } from '../../shared/forms/accessible-field';
 import { FormField } from '../../shared/forms/form-field';
 import { requiredText } from '../../shared/forms/validators';
 
-/** /register: POST /api/user/register, then on to the login page. */
+/**
+ * /register: POST /api/user/register, then on to the login page. The backend emails a link to confirm
+ * the address; depending on its settings, login only works after that.
+ */
 @Component({
   selector: 'app-register-page',
   imports: [ReactiveFormsModule, RouterLink, FormField, AccessibleField, FormError],
@@ -54,7 +57,9 @@ export class RegisterPage {
 
     this.userService.register(this.form.getRawValue()).subscribe({
       next: () => {
-        this.notifications.success('Account created. You can log in now.');
+        this.notifications.success(
+          'Account created. We sent you an email with a link to confirm your address.',
+        );
         void this.router.navigate(['/login']);
       },
       error: (error: unknown) => {

@@ -21,7 +21,7 @@
           <span class="badge" [class.badge-success]="task.completed">
             {{ task.completed ? 'Completed' : 'Open' }}
           </span>
-          @if (task.accepted === false) {
+          @if (canAccept(task)) {
             <span class="badge">Not accepted</span>
           }
         </td>

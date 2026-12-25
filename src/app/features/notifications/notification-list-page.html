@@ -1,0 +1,75 @@
+<app-page-header
+  title="Notifications"
+  description="A message for each task you work on whose update is due."
+/>
+
+<div class="mb-4 flex gap-2" role="group" aria-label="Show">
+  <button
+    type="button"
+    class="btn"
+    [class.btn-primary]="!unreadOnly()"
+    [class.btn-secondary]="unreadOnly()"
+    [attr.aria-pressed]="!unreadOnly()"
+    (click)="setUnreadOnly(false)"
+  >
+    All
+  </button>
+  <button
+    type="button"
+    class="btn"
+    [class.btn-primary]="unreadOnly()"
+    [class.btn-secondary]="!unreadOnly()"
+    [attr.aria-pressed]="unreadOnly()"
+    (click)="setUnreadOnly(true)"
+  >
+    Unread
+  </button>
+</div>
+
+@if (list.error(); as error) {
+  <app-error-state [error]="error" (retry)="list.reload()" />
+} @else if (list.hasValue()) {
+  <div class="card p-0 sm:p-0">
+    @if (list.value().length > 0) {
+      <ul class="divide-y divide-slate-200">
+        @for (item of list.value(); track item.id) {
+          <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
+            <div class="min-w-0 flex-1">
+              <p class="text-sm wrap-anywhere" [class.font-semibold]="item.readAt === null">
+                Time for an update on
+                <a class="link" [routerLink]="['/tasks', item.taskId]">{{ item.taskName }}</a>
+              </p>
+              <p class="text-xs text-slate-600">Due {{ item.dueAt | utcDate }}</p>
+            </div>
+            @if (item.readAt === null) {
+              <span class="badge">Unread</span>
+              <button
+                type="button"
+                class="btn btn-secondary"
+                [attr.aria-label]="'Mark the notification for ' + item.taskName + ' as read'"
+                [disabled]="markingId() === item.id"
+                (click)="markRead(item)"
+              >
+                Mark as read
+              </button>
+            } @else {
+              <span class="text-xs text-slate-600">Read {{ item.readAt | utcDate }}</span>
+            }
+          </li>
+        }
+      </ul>
+    } @else if (page() > 1) {
+      <app-empty-state title="No more notifications" />
+    } @else if (unreadOnly()) {
+      <app-empty-state title="All caught up" description="You have read every notification." />
+    } @else {
+      <app-empty-state
+        title="No notifications yet"
+        description="When a task you work on is due for an update, you get a notification here."
+      />
+    }
+  </div>
+  <app-pager [(page)]="page" [pageSize]="pageSize" [itemCount]="list.value().length" />
+} @else {
+  <app-loading-state message="Loading notifications…" />
+}

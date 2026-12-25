@@ -15,6 +15,13 @@
   <app-loading-state />
 } @else {
   <form class="card max-w-2xl space-y-6" [formGroup]="form" (ngSubmit)="save()">
+    @if (isFromSuggestion) {
+      <p class="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+        <app-ai-label />
+        This form starts from an AI suggestion. Check it, add the people, and save.
+      </p>
+    }
+
     <app-form-field label="Name" fieldId="name" [control]="form.controls.name">
       <input class="input" id="name" type="text" formControlName="name" />
     </app-form-field>
@@ -61,37 +68,17 @@
       Completed (sets the progress to 100%)
     </label>
 
-    <div class="space-y-6 border-t border-slate-200 pt-6">
-      <p class="text-sm text-slate-600">
-        People are entered by user id. Everyone can find their id on their Account page.
-        @if (currentUser(); as user) {
-          Yours is <strong>{{ user.id }}</strong>.
-        }
-      </p>
+    <app-form-field
+      label="Required skills (optional)"
+      fieldId="requiredSkills"
+      hint="At most 10. Separate them with commas, for example Angular, Testing"
+      [control]="form.controls.requiredSkills"
+    >
+      <input class="input" id="requiredSkills" type="text" formControlName="requiredSkills" />
+    </app-form-field>
 
-      <app-form-field
-        label="Supervisor id"
-        fieldId="supervisorId"
-        hint="Can update the progress and read all reports"
-        [control]="form.controls.supervisorId"
-      >
-        <input
-          class="input"
-          id="supervisorId"
-          type="number"
-          min="1"
-          formControlName="supervisorId"
-        />
-      </app-form-field>
-
-      <app-form-field
-        label="Worker ids"
-        fieldId="workerIds"
-        hint="Can submit reports. Separate ids with commas, for example 3, 5, 8"
-        [control]="form.controls.workerIds"
-      >
-        <input class="input" id="workerIds" type="text" formControlName="workerIds" />
-      </app-form-field>
+    <div class="border-t border-slate-200 pt-6">
+      <app-people-picker [controls]="form.controls.people" />
     </div>
 
     <app-form-error [message]="serverError()" />

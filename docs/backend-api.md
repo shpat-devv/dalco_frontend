@@ -182,6 +182,9 @@ that they are still true.
 | Endpoint                                     | Success | Body                                |
 | -------------------------------------------- | ------- | ----------------------------------- |
 | POST /api/user/register                      | 201     | User                                |
+| POST /api/user/resend-verification           | 202     | empty (always, see below)           |
+| GET /api/notification                        | 200     | array of Notification               |
+| PATCH /api/notification/{id}/read            | 204     | empty                               |
 | POST /api/user/login, POST /api/user/refresh | 200     | Tokens                              |
 | GET /api/user                                | 200     | User                                |
 | GET /api/project, /api/task, /api/report     | 200     | array of Project / Task / Report    |
@@ -189,17 +192,37 @@ that they are still true.
 | POST project, task, report                   | 201     | the created Project / Task / Report |
 | every DELETE, logout, logout-all             | 204     | empty                               |
 
-- User: `{ id, username, email, role }`
-- Project: `{ id, name, goal, type, supervisorVisible, workerVisible, updatedAt, ownerId }`
-- Task: `{ id, name, goal, updateFrequency, updatedAt, progress, completed, projectId, supervisorId, workerIds }`.
-  `supervisorId` is `null` when the supervisor deleted their account.
-  A worker of the task also gets `accepted: boolean` (whether they accepted it); the project owner
-  also gets `acceptedWorkerIds: number[]`. Workers accept a task with `GET /api/task/{id}/accept`.
+- User: `{ id, username, email, role, emailVerified }`
+- Project: `{ id, name, goal, type, supervisorVisible, workerVisible, updatedAt, ownerId, description, aiEnabled }`.
+  `description` (max 4000) may be `null`. `aiEnabled` is `false` for a new project.
+- Task: `{ id, name, goal, updateFrequency, updatedAt, progress, completed, projectId, supervisorId, nextUpdateDueAt, missedUpdates, requiredSkills, workerIds }`.
+  `requiredSkills` is a list of at most 10 texts, empty when none were entered.
+  `supervisorId` is `null` when the supervisor deleted their account. `nextUpdateDueAt` is when the
+  workers are next notified (UTC), `null` while the task is completed.
+  The project owner also gets `acceptedWorkerIds: number[]`. Everyone else who can see the task (supervisor,
+  worker) gets `accepted: boolean` instead: whether they accepted it themselves. A supervisor who is not a
+  worker always gets `false`, but cannot accept (404). Workers accept a task with `GET /api/task/{id}/accept`,
+  or through the link in their invitation email.
+- Notification: `{ id, taskId, taskName, dueAt, readAt }`. `readAt` is `null` while unread.
 - Report: `{ id, message, difficulties, taskId, projectId, authorId }`
+
+## Email verification and notifications
+
+- Registering sends an email with a link to confirm the address. With `Email:RequireVerified` (off in
+  Development), login answers **403** with a plain-text message until the link was opened. This only happens
+  after the password was checked.
+- `POST /api/user/resend-verification` with `{ email }` needs no token and always answers 202, so it does not
+  reveal whether an account exists. It sends at most one email a minute per user, and counts towards the login
+  rate limit.
+- The links in emails point to the backend itself, at `Email:PublicBaseUrl` + `/link/verify-email` or
+  `/link/accept-task`. They show a page with a button; the change only happens when the button is pressed.
+- `GET /api/notification?unreadOnly=true&page=&pageSize=` lists the caller's own notifications, newest first.
+  The backend creates one per worker every time a task's update period ends, never through the API. There is no
+  count endpoint and no "mark all as read".
 
 ## Paging
 
-The three list endpoints accept `?page=1&pageSize=50` (those are the defaults, `pageSize` is at most 100).
+The list endpoints accept `?page=1&pageSize=50` (those are the defaults, `pageSize` is at most 100).
 The response does not contain a total count.
 
 ## Who may do what
@@ -224,7 +247,41 @@ A record the user may not see gives **404**. A record they may see but not chang
 - A task with `completed: true` must have `progress: 100`.
 - `workerIds` must be unique, and every user id must exist. Otherwise the API answers 400.
 - A refresh token works **once**. Using an old one again signs the user out on all devices.
-- Login, register and refresh together allow 10 requests per minute per IP address, then answer 429.
-- Errors are either problem+json (`{ title, status, errors? }`) or a plain text message.
+- Login, register, refresh and resend-verification together allow 10 requests per minute per IP address, then
+  answer 429.
+- Errors are problem+json (`{ title, status, detail?, errors? }`). Show `errors` (by field, PascalCase) or
+  `detail` when present. Some older answers are a plain text message.
+- `PUT` replaces everything: send every field, or `description`, `requiredSkills` and `aiEnabled` are
+  cleared or switched off.
 - `updatedAt` is in UTC, but GET requests return it **without** the `Z` that marks UTC.
 - The backend has no CORS configuration, so a browser may only call it from the same origin.
+
+## AI features and limits
+
+| Action                     | Method | Endpoint                                  | Body                           |
+| -------------------------- | ------ | ----------------------------------------- | ------------------------------ |
+| Analyse a task's reports   | POST   | /api/task/{taskId}/analysis               | none                           |
+| List a task's analyses     | GET    | /api/task/{taskId}/analysis?page=         | none                           |
+| Review (sets the progress) | PATCH  | /api/task/{taskId}/analysis/{id}/review   | { progress, completed, note? } |
+| Suggest tasks (owner only) | POST   | /api/project/{projectId}/task-suggestions | { instructions?, count 1–10 }  |
+
+Rules the frontend must keep (code: `src/app/features/ai/`, `src/app/services/ai.service.ts`):
+
+- **Workers never see an analysis or its button.** The API answers 403. Only the project owner and the task's
+  supervisor may (`canUseTaskAnalysis` in permissions.ts).
+- **AI never changes the progress by itself.** Only the review does, with the values the user chose.
+- **AI requests are slow:** usually 4–7 s, up to 90 s. Show a loading state, disable the button, and never set a
+  shorter timeout.
+- **Hide AI buttons when `aiEnabled` is false.** If a supervisor cannot read the project, show the button anyway
+  and show the 409 the API answers (`detail`: "AI is switched off for this project.").
+- **Limit:** 10 AI requests per user per hour, then 429. On 502 or 503, offer "Try again".
+- **Label AI results** as AI-generated and show them as plain text (`{{ }}`), never as HTML.
+- **AI requests cost money.** Automated tests answer them with `HttpTestingController`, never the real endpoints.
+
+## Not available yet
+
+- **Finding people or showing their names:** the API only returns user ids. People are chosen by id in one
+  component, `src/app/features/tasks/people-picker.ts`, so a search can replace it later. Don't invent an
+  endpoint.
+- **Changing account details, resetting a forgotten password:** no endpoints, left out for now.
+- **CORS:** none. In development `proxy.conf.json` forwards `/api` to `http://localhost:5148`.

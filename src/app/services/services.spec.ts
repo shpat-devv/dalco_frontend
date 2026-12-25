@@ -5,8 +5,10 @@ import { Observable } from 'rxjs';
 import { ProjectRequest } from '../models/project.model';
 import { ReportRequest } from '../models/report.model';
 import { TaskRequest } from '../models/task.model';
+import { AiService } from './ai.service';
 import { ProjectService } from './project.service';
 import { ReportService } from './report.service';
+import { TaskNotificationService } from './task-notification.service';
 import { TaskService } from './task.service';
 import { UserService } from './user.service';
 
@@ -23,6 +25,10 @@ describe('API services', () => {
   const projects = () => TestBed.inject(ProjectService);
   const tasks = () => TestBed.inject(TaskService);
   const reports = () => TestBed.inject(ReportService);
+  const taskNotifications = () => TestBed.inject(TaskNotificationService);
+  const ai = () => TestBed.inject(AiService);
+  const review = { progress: 60, completed: false, note: null };
+  const suggestionRequest = { instructions: null, count: 3 };
 
   // Each row: what to call, expected method, expected URL, expected body.
   const calls: [() => Observable<unknown>, string, string, unknown][] = [
@@ -33,6 +39,12 @@ describe('API services', () => {
     [() => users().logoutAll(), 'POST', '/api/user/logout-all', null],
     [() => users().getCurrentUser(), 'GET', '/api/user', null],
     [() => users().deleteCurrentUser(), 'DELETE', '/api/user', null],
+    [
+      () => users().resendVerification('a@b.c'),
+      'POST',
+      '/api/user/resend-verification',
+      { email: 'a@b.c' },
+    ],
 
     [() => projects().getPage(2, 20), 'GET', '/api/project?page=2&pageSize=20', null],
     [() => projects().getById(3), 'GET', '/api/project/3', null],
@@ -63,6 +75,31 @@ describe('API services', () => {
     [() => reports().getById(5), 'GET', '/api/report/5', null],
     [() => reports().create(report), 'POST', '/api/report', report],
     [() => reports().delete(5), 'DELETE', '/api/report/5', null],
+
+    [
+      () => taskNotifications().getPage(1, 20),
+      'GET',
+      '/api/notification?page=1&pageSize=20&unreadOnly=false',
+      null,
+    ],
+    [
+      () => taskNotifications().getPage(2, 100, true),
+      'GET',
+      '/api/notification?page=2&pageSize=100&unreadOnly=true',
+      null,
+    ],
+    [() => taskNotifications().markRead(6), 'PATCH', '/api/notification/6/read', null],
+
+    // Mocked like everything here: tests never call the real AI.
+    [() => ai().analyzeTask(4), 'POST', '/api/task/4/analysis', null],
+    [() => ai().getAnalysesPage(4, 1, 20), 'GET', '/api/task/4/analysis?page=1&pageSize=20', null],
+    [() => ai().reviewAnalysis(4, 7, review), 'PATCH', '/api/task/4/analysis/7/review', review],
+    [
+      () => ai().suggestTasks(3, suggestionRequest),
+      'POST',
+      '/api/project/3/task-suggestions',
+      suggestionRequest,
+    ],
   ];
 
   it.each(calls)('%s → %s %s', (call, method, url, body) => {

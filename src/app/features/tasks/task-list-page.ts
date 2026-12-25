@@ -9,12 +9,6 @@ import { Pager } from '../../shared/components/pager';
 import { PAGE_SIZE } from '../../shared/utils/paging';
 import { TaskTable } from './task-table';
 
-/**
- * /tasks: GET /api/task
- *
- * Supervisors and workers need this page: they can see their task even when its project is hidden
- * from them, so they cannot always reach it through the project.
- */
 @Component({
   selector: 'app-task-list-page',
   imports: [PageHeader, LoadingState, ErrorState, EmptyState, Pager, TaskTable],

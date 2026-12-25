@@ -6,6 +6,7 @@ import { AuthTokens, LoginRequest } from '../../models/auth.model';
 import { User } from '../../models/user.model';
 import { UserService } from '../../services/user.service';
 import { NotificationService } from '../notifications/notification.service';
+import { UnreadNotificationsService } from '../notifications/unread-notifications.service';
 import { TokenStorageService } from './token-storage.service';
 
 @Service()
@@ -13,6 +14,7 @@ export class AuthService {
   private readonly userService = inject(UserService);
   private readonly tokenStorage = inject(TokenStorageService);
   private readonly notifications = inject(NotificationService);
+  private readonly unreadNotifications = inject(UnreadNotificationsService);
   private readonly router = inject(Router);
 
   private readonly currentUserSignal = signal<User | null>(null);
@@ -69,10 +71,14 @@ export class AuthService {
     return this.userService.deleteCurrentUser().pipe(tap(() => this.endSession()));
   }
 
-  /** Forgets the tokens and the user, and goes to the login page. Does not call the backend. */
+  /**
+   * Forgets the tokens, the user and the unread count, and goes to the login page. Does not call the
+   * backend.
+   */
   endSession(): void {
     this.tokenStorage.clear();
     this.currentUserSignal.set(null);
+    this.unreadNotifications.clear();
     void this.router.navigate(['/login']);
   }
 

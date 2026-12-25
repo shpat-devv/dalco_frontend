@@ -53,3 +53,21 @@ export const userIdList: ValidatorFn = (control: AbstractControl): ValidationErr
   }
   return null;
 };
+
+/** The backend allows at most this many required skills for a task. */
+export const MAX_SKILLS = 10;
+
+/** Turns "Angular, Testing" into ["Angular", "Testing"]. Empty parts and repeats are left out. */
+export function parseSkills(text: string): string[] {
+  const skills = text
+    .split(',')
+    .map((part) => part.trim())
+    .filter((part) => part !== '');
+  return [...new Set(skills)];
+}
+
+/** Skills separated by commas: none to MAX_SKILLS of them. */
+export const skillList: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
+  const count = parseSkills(String(control.value ?? '')).length;
+  return count > MAX_SKILLS ? { skillCount: { max: MAX_SKILLS } } : null;
+};

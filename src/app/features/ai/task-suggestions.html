@@ -1,0 +1,90 @@
+<section class="card" aria-labelledby="suggestions-title">
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="min-w-0 flex-1 basis-64">
+      <h2 id="suggestions-title" class="card-title">Task ideas from AI</h2>
+      <p class="mt-1 text-sm text-slate-600">
+        The AI reads the project and suggests tasks. Nothing is saved until you create a task.
+      </p>
+    </div>
+    @if (!isOpen()) {
+      <button type="button" class="btn btn-secondary" (click)="isOpen.set(true)">
+        Suggest tasks
+      </button>
+    }
+  </div>
+
+  @if (isOpen()) {
+    <form class="mt-4 space-y-4" [formGroup]="form" (ngSubmit)="suggest()">
+      <app-form-field
+        label="What should the AI focus on? (optional)"
+        fieldId="suggestion-instructions"
+        hint="At most 1000 characters"
+        [control]="form.controls.instructions"
+      >
+        <textarea
+          class="input"
+          id="suggestion-instructions"
+          rows="2"
+          formControlName="instructions"
+        ></textarea>
+      </app-form-field>
+      <app-form-field
+        class="max-w-48"
+        label="Number of ideas"
+        fieldId="suggestion-count"
+        hint="1 to 10"
+        [control]="form.controls.count"
+      >
+        <input
+          class="input"
+          id="suggestion-count"
+          type="number"
+          min="1"
+          max="10"
+          formControlName="count"
+        />
+      </app-form-field>
+      <button type="submit" class="btn btn-primary" [disabled]="isLoading()">
+        {{ isLoading() ? 'Suggesting…' : 'Get suggestions' }}
+      </button>
+    </form>
+  }
+
+  @if (isLoading()) {
+    <app-ai-busy message="The AI is thinking about tasks." />
+  }
+  <app-ai-error-box class="mt-4" [error]="error()" (retry)="suggest()" />
+
+  @if (suggestions(); as suggestions) {
+    @if (suggestions.length > 0) {
+      <ul class="mt-4 divide-y divide-slate-200 border-t border-slate-200">
+        @for (suggestion of suggestions; track $index) {
+          <li class="flex flex-wrap items-start justify-between gap-4 py-4 text-sm">
+            <div class="min-w-0 flex-1 basis-64 space-y-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <app-ai-label />
+                <h3 class="font-medium wrap-anywhere">{{ suggestion.name }}</h3>
+              </div>
+              <p class="wrap-anywhere whitespace-pre-line">{{ suggestion.goal }}</p>
+              <p class="wrap-anywhere text-slate-600">
+                <span class="font-medium">Why:</span> {{ suggestion.reason }}
+              </p>
+              <p class="text-slate-600">
+                Update every {{ suggestion.updateFrequency }}
+                {{ suggestion.updateFrequency === 1 ? 'day' : 'days' }}
+                @if (suggestion.requiredSkills.length > 0) {
+                  · Skills: {{ suggestion.requiredSkills.join(', ') }}
+                }
+              </p>
+            </div>
+            <button type="button" class="btn btn-secondary" (click)="useSuggestion(suggestion)">
+              Use this
+            </button>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="mt-4 text-sm text-slate-600">The AI had no suggestions. Try other instructions.</p>
+    }
+  }
+</section>

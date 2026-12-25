@@ -85,13 +85,19 @@ export class ProjectFormPage {
     }),
     supervisorVisible: new FormControl(false, { nonNullable: true }),
     workerVisible: new FormControl(false, { nonNullable: true }),
+    description: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.maxLength(4000)],
+    }),
+    aiEnabled: new FormControl(false, { nonNullable: true }),
   });
 
   constructor() {
     // Fill in the form as soon as the project is loaded.
     effect(() => {
       if (this.project.hasValue()) {
-        this.form.patchValue(this.project.value());
+        const project = this.project.value();
+        this.form.patchValue({ ...project, description: project.description ?? '' });
       }
     });
   }
@@ -105,7 +111,12 @@ export class ProjectFormPage {
     this.isSaving.set(true);
     this.serverError.set(null);
 
-    const request: ProjectRequest = this.form.getRawValue();
+    // PUT replaces everything, so every field is sent, also description and aiEnabled.
+    const { description, ...fields } = this.form.getRawValue();
+    const request: ProjectRequest = {
+      ...fields,
+      description: description.trim() === '' ? null : description.trim(),
+    };
     const projectId = this.projectId();
     const saveRequest =
       projectId === undefined

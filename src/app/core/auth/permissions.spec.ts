@@ -7,7 +7,11 @@ import {
   canDeleteReport,
   canManageProject,
   canSubmitReport,
+  canSuggestTasks,
   canUpdateProgress,
+  canUseTaskAnalysis,
+  hasAcceptedTask,
+  isAiAvailable,
 } from './permissions';
 
 describe('permissions', () => {
@@ -32,15 +36,66 @@ describe('permissions', () => {
     expect(canUpdateProgress(worker, task, project)).toBe(false);
   });
 
+  it('never lets a worker use the AI analysis', () => {
+    expect(canUseTaskAnalysis(owner, task, project)).toBe(true);
+    expect(canUseTaskAnalysis(supervisor, task, null)).toBe(true);
+    expect(canUseTaskAnalysis(worker, task, project)).toBe(false);
+    expect(canUseTaskAnalysis(worker, task, null)).toBe(false);
+  });
+
+  it('hides AI buttons when AI is off, but not when the project is hidden from the user', () => {
+    expect(isAiAvailable({ aiEnabled: true } as Project)).toBe(true);
+    expect(isAiAvailable({ aiEnabled: false } as Project)).toBe(false);
+    expect(isAiAvailable(null)).toBe(true);
+  });
+
+  it('only lets the owner ask for task suggestions, and only with AI on', () => {
+    const aiProject = { ownerId: 1, aiEnabled: true } as Project;
+    expect(canSuggestTasks(owner, aiProject)).toBe(true);
+    expect(canSuggestTasks(supervisor, aiProject)).toBe(false);
+    expect(canSuggestTasks(owner, { ownerId: 1, aiEnabled: false } as Project)).toBe(false);
+  });
+
   it('only lets workers submit reports', () => {
     expect(canSubmitReport(worker, task)).toBe(true);
     expect(canSubmitReport(owner, task)).toBe(false);
   });
 
-  it('only lets a worker accept a task they have not accepted yet', () => {
-    expect(canAcceptTask({ ...task, accepted: false })).toBe(true);
-    expect(canAcceptTask({ ...task, accepted: true })).toBe(false);
-    expect(canAcceptTask({ ...task, acceptedWorkerIds: [] })).toBe(false);
+  describe('accepting a task', () => {
+    // What the backend sends to a supervisor or worker, and to the project owner.
+    const asWorker = (accepted: boolean) => ({ ...task, accepted });
+    const asOwner = (workerIds: number[], acceptedWorkerIds: number[]) =>
+      ({ ...task, workerIds, acceptedWorkerIds }) as ProjectTask;
+
+    it('lets a worker accept a task they have not accepted yet', () => {
+      expect(canAcceptTask(worker, asWorker(false))).toBe(true);
+      expect(hasAcceptedTask(worker, asWorker(false))).toBe(false);
+    });
+
+    it('does not let a worker accept a task twice', () => {
+      expect(canAcceptTask(worker, asWorker(true))).toBe(false);
+      expect(hasAcceptedTask(worker, asWorker(true))).toBe(true);
+    });
+
+    it('does not let a supervisor who is not a worker accept, although they get accepted: false', () => {
+      expect(canAcceptTask(supervisor, asWorker(false))).toBe(false);
+      expect(hasAcceptedTask(supervisor, asWorker(false))).toBe(false);
+    });
+
+    it('does not let an owner who is not a worker accept', () => {
+      expect(canAcceptTask(owner, asOwner([3], []))).toBe(false);
+    });
+
+    it('lets an owner who is also a worker accept, using acceptedWorkerIds', () => {
+      expect(canAcceptTask(owner, asOwner([1, 3], [3]))).toBe(true);
+      expect(canAcceptTask(owner, asOwner([1, 3], [1]))).toBe(false);
+      expect(hasAcceptedTask(owner, asOwner([1, 3], [1]))).toBe(true);
+    });
+
+    it('allows nothing while the user is not loaded', () => {
+      expect(canAcceptTask(null, asWorker(false))).toBe(false);
+      expect(hasAcceptedTask(null, asWorker(true))).toBe(false);
+    });
   });
 
   it('only lets the author delete a report', () => {

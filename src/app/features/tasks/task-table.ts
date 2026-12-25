@@ -1,5 +1,7 @@
-import { Component, input, output } from '@angular/core';
+import { Component, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
+import { canAcceptTask } from '../../core/auth/permissions';
 import { ProjectTask } from '../../models/task.model';
 import { ProgressBar } from '../../shared/components/progress-bar';
 import { UtcDatePipe } from '../../shared/pipes/utc-date.pipe';
@@ -14,10 +16,17 @@ import { UtcDatePipe } from '../../shared/pipes/utc-date.pipe';
   templateUrl: './task-table.html',
 })
 export class TaskTable {
+  private readonly currentUser = inject(AuthService).currentUser;
+
   readonly tasks = input.required<ProjectTask[]>();
   readonly canDelete = input(false);
   /** The task that is being deleted right now. Its button is disabled. */
   readonly deletingTaskId = input<number | null>(null);
 
   readonly deleteTask = output<ProjectTask>();
+
+  /** Shows "Not accepted" when the current user still has to accept the task. */
+  protected canAccept(task: ProjectTask): boolean {
+    return canAcceptTask(this.currentUser(), task);
+  }
 }

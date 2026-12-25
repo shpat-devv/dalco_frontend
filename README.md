@@ -2,10 +2,12 @@
 
 The website for the DalcoDemo project management API (.NET 10). Users can:
 
-- create an account, log in, and log out on one or all devices
+- create an account, confirm their email address, log in, and log out on one or all devices
 - create projects, and add tasks with a supervisor and workers
+- accept the tasks they are assigned to
 - update the progress of a task
 - write reports about a task
+- see a notification when a task they work on is due for an update
 
 What the backend offers is described in [docs/backend-api.md](docs/backend-api.md). Keep that file up to
 date when the backend changes: this frontend is built on it.
@@ -54,6 +56,19 @@ You need [Node.js](https://nodejs.org) (a version supported by Angular 22) and t
 | `npm run serve:ssr:dalco-frontend` | Runs the production version (after `npm run build`) |
 | `npx prettier --write src`         | Formats the code                                    |
 
+### Trying email verification by hand
+
+In Development the backend lets people log in without confirming their email. To try the login 403 flow, start it
+with verification required:
+
+```bash
+Email__RequireVerified=true dotnet run --project DalcoDemo/DalcoDemo.csproj --launch-profile http
+```
+
+Without `RESEND_API_KEY` the backend writes every email, including its links, to its console: copy the link from
+there into the browser. With a key set, it sends real emails. Addresses on reserved test domains such as
+`example.test` never get an email.
+
 ## Technologies
 
 | Technology                                   | Used for                                              |
@@ -82,7 +97,7 @@ src/
       config/           address of the backend
       errors/           turns errors into readable messages
       interceptors/     adds the login token to every request
-      notifications/    the messages in the corner of the screen
+      notifications/    the messages in the corner of the screen, and the unread count
     models/             the shape of the data that goes to and comes from the backend
     services/           one class per part of the API, one method per endpoint
     layout/             the frame around the pages: navbar, sidebar
@@ -98,20 +113,31 @@ shared component does not know about pages.
 
 ## Pages
 
-| Address                                                 | Page                                  | File in `features/`            |
-| ------------------------------------------------------- | ------------------------------------- | ------------------------------ |
-| `/login`, `/register`                                   | Log in, create an account             | `auth/`                        |
-| `/projects`                                             | All projects you can see (start page) | `projects/project-list-page`   |
-| `/projects/new`, `/projects/:projectId/edit`            | Project form                          | `projects/project-form-page`   |
-| `/projects/:projectId`                                  | A project and its tasks               | `projects/project-detail-page` |
-| `/tasks`                                                | All tasks you can see                 | `tasks/task-list-page`         |
-| `/projects/:projectId/tasks/new`, `/tasks/:taskId/edit` | Task form                             | `tasks/task-form-page`         |
-| `/tasks/:taskId`                                        | A task, its progress and its reports  | `tasks/task-detail-page`       |
-| `/reports/:reportId`                                    | A report                              | `reports/report-detail-page`   |
-| `/account`                                              | Profile, log out, delete account      | `account/account-page`         |
+| Address                                                 | Page                                  | File in `features/`                    |
+| ------------------------------------------------------- | ------------------------------------- | -------------------------------------- |
+| `/login`, `/register`                                   | Log in, create an account             | `auth/`                                |
+| `/projects`                                             | All projects you can see (start page) | `projects/project-list-page`           |
+| `/projects/new`, `/projects/:projectId/edit`            | Project form                          | `projects/project-form-page`           |
+| `/projects/:projectId`                                  | A project and its tasks               | `projects/project-detail-page`         |
+| `/tasks`                                                | All tasks you can see                 | `tasks/task-list-page`                 |
+| `/projects/:projectId/tasks/new`, `/tasks/:taskId/edit` | Task form                             | `tasks/task-form-page`                 |
+| `/tasks/:taskId`                                        | A task, its progress and its reports  | `tasks/task-detail-page`               |
+| `/reports/:reportId`                                    | A report                              | `reports/report-detail-page`           |
+| `/notifications`                                        | "Time for an update" messages         | `notifications/notification-list-page` |
+| `/account`                                              | Profile, log out, delete account      | `account/account-page`                 |
 
 `/tasks` is not in the original plan. It exists because supervisors and workers can open their task even when
 the project is hidden from them. Without this page they could not find it.
+
+**Notifications.** When a task's update period (`updateFrequency` days) ends, the backend creates a notification
+for each of its workers. `/notifications` (in the side menu) lists them, newest first, and marks them as read. The
+bell in the navbar shows how many are unread: `UnreadNotificationsService` in `core/notifications` asks for the
+count when the shell opens, every minute after that, and after "Mark as read". Logging out clears it, so the next
+person on the same browser does not see the old number. The backend has no count endpoint, so the count is one page
+of up to 100 unread notifications; above 99 the badge says `99+`.
+
+The two kinds of "notification" are not related: `NotificationService` shows the pop-ups in the corner of the
+screen, `TaskNotificationService` calls `/api/notification`.
 
 ## How the app talks to the backend
 
@@ -181,6 +207,16 @@ when the website and the API share one address. See [Going to production](#going
 5. If the refresh token is rejected, the tokens are removed and the login page opens. If the backend is only
    down or busy, you stay logged in.
 
+**Email verification.** After registering, the backend emails a link to confirm the address. The link goes to the
+backend itself (`/link/verify-email`), not to this website. When the backend is set to require a confirmed address
+(`Email:RequireVerified`), login answers **403** until the link has been opened. The login page then shows the
+backend's message and a "Send a new link" form (`POST /api/user/resend-verification`), filled in when the user
+logged in with their email address. That endpoint always answers 202, so it does not reveal which addresses have an
+account, and it sends at most one email a minute. The Account page shows whether the address is confirmed.
+
+Workers also get an email when they are added to a task, with a link (`/link/accept-task`) to accept it without
+logging in. In the app they accept it with the button on the task page.
+
 Using a refresh token twice makes the backend log the user out **everywhere**. That is why `AuthService` makes
 sure that only one refresh runs at a time, also when several tabs are open. Keep this in mind when you change
 `refreshAccessToken()`.
@@ -198,6 +234,11 @@ of the user: for example, a project can only be edited by its owner. The backend
 `Admin`, but none of its rules use them.
 
 Hiding a button is only for convenience. The backend checks every request itself.
+
+**Accepting a task.** Only a worker of the task can accept it. The backend sends the project owner
+`acceptedWorkerIds` and everyone else `accepted`, which is also `false` for a supervisor who is not a worker. So use
+`canAcceptTask` and `hasAcceptedTask`, never `task.accepted` on its own: they also handle an owner who is a worker
+of their own task.
 
 ## How to add things
 
@@ -404,7 +445,9 @@ Write the rule in `shared/forms/validators.ts` and its message in `shared/forms/
 
 1. **The address of the API.** The proxy only exists during development. Choose one:
    - Put the website and the API behind one address with a reverse proxy such as nginx, which sends `/api` to the
-     backend. Nothing changes in the frontend.
+     backend. Nothing changes in the frontend. The proxy must send **`/link` to the backend as well**: the links in
+     the verification and invitation emails open pages there. Set the backend's `Email:PublicBaseUrl` to that
+     public address, because the backend builds the links in its emails from it.
    - Give the API its own address. Then set `API_BASE_URL`, and add a CORS policy to the backend that allows the
      address of the website.
 2. **The host name.** The Angular server refuses host names it does not know. Only `localhost` is allowed now.

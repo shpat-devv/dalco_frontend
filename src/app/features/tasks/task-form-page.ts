@@ -10,6 +10,7 @@ import { NotificationService } from '../../core/notifications/notification.servi
 import { TaskRequest } from '../../models/task.model';
 import { ProjectService } from '../../services/project.service';
 import { TaskService } from '../../services/task.service';
+import { AiLabel } from '../../shared/components/ai-label';
 import { EmptyState } from '../../shared/components/empty-state';
 import { ErrorState } from '../../shared/components/error-state';
 import { FormError } from '../../shared/components/form-error';
@@ -18,22 +19,24 @@ import { PageHeader } from '../../shared/components/page-header';
 import { AccessibleField } from '../../shared/forms/accessible-field';
 import { FormField } from '../../shared/forms/form-field';
 import { syncProgressWithCompleted } from '../../shared/forms/sync-progress';
-import {
-  MAX_ID,
-  parseUserIds,
-  requiredText,
-  userIdList,
-  wholeNumber,
-} from '../../shared/forms/validators';
+import { parseSkills, requiredText, skillList, wholeNumber } from '../../shared/forms/validators';
 import { optionalNumber } from '../../shared/utils/route-params';
+import { TaskDraftState } from '../ai/task-suggestions';
+import {
+  PeoplePicker,
+  createPeopleControls,
+  readChosenPeople,
+  setChosenPeople,
+} from './people-picker';
 
 /**
  * One form for two pages:
  * - /projects/:projectId/tasks/new → POST /api/task
  * - /tasks/:taskId/edit            → GET and PUT /api/task/{id}
  *
- * The backend has no endpoint that lists users, so the supervisor and the workers are entered as ids.
- * When such an endpoint exists, replace those two fields in the template with a list to choose from.
+ * The supervisor and the workers are chosen in people-picker.ts.
+ * A new task can start from an AI suggestion (../ai/task-suggestions.ts), which is passed in the
+ * navigation state. It is gone after a reload of the page, which is fine: the user only loses a draft.
  */
 @Component({
   selector: 'app-task-form-page',
@@ -47,6 +50,8 @@ import { optionalNumber } from '../../shared/utils/route-params';
     FormField,
     AccessibleField,
     FormError,
+    PeoplePicker,
+    AiLabel,
   ],
   templateUrl: './task-form-page.html',
 })
@@ -55,7 +60,7 @@ export class TaskFormPage {
   private readonly projectService = inject(ProjectService);
   private readonly notifications = inject(NotificationService);
   private readonly router = inject(Router);
-  protected readonly currentUser = inject(AuthService).currentUser;
+  private readonly currentUser = inject(AuthService).currentUser;
 
   /** From the address. A new task has a projectId, an existing task has a taskId. */
   readonly projectId = input(undefined, { transform: optionalNumber });
@@ -67,6 +72,9 @@ export class TaskFormPage {
   );
   protected readonly isSaving = signal(false);
   protected readonly serverError = signal<string | null>(null);
+
+  /** Set when the user came from "Use this" on an AI suggestion. Read once, when the page opens. */
+  protected readonly isFromSuggestion: boolean;
 
   /** The task to edit. Nothing is loaded for a new task. */
   protected readonly task = rxResource({
@@ -120,24 +128,36 @@ export class TaskFormPage {
       Validators.max(100),
     ]),
     completed: new FormControl(false, { nonNullable: true }),
-    supervisorId: new FormControl<number | null>(null, [
-      Validators.required,
-      wholeNumber,
-      Validators.min(1),
-      Validators.max(MAX_ID),
-    ]),
-    // Text in the form ("3, 5"), a list of numbers in the request ([3, 5]).
-    workerIds: new FormControl('', { nonNullable: true, validators: [userIdList] }),
+    // Text in the form ("Angular, Testing"), a list in the request.
+    requiredSkills: new FormControl('', { nonNullable: true, validators: [skillList] }),
+    people: createPeopleControls(),
   });
 
   constructor() {
     syncProgressWithCompleted(this.form.controls.progress, this.form.controls.completed);
 
+    const draft = this.router.currentNavigation()?.extras.state as TaskDraftState | undefined;
+    this.isFromSuggestion = draft?.suggestion !== undefined;
+    if (draft?.suggestion) {
+      const { name, goal, updateFrequency, requiredSkills } = draft.suggestion;
+      this.form.patchValue({
+        name,
+        goal,
+        updateFrequency,
+        requiredSkills: requiredSkills.join(', '),
+      });
+      // The AI may write more than the backend allows: show those problems right away.
+      this.form.controls.name.markAsTouched();
+      this.form.controls.goal.markAsTouched();
+      this.form.controls.requiredSkills.markAsTouched();
+    }
+
     // Fill in the form as soon as the task is loaded.
     effect(() => {
       if (this.task.hasValue()) {
         const task = this.task.value();
-        this.form.patchValue({ ...task, workerIds: task.workerIds.join(', ') });
+        this.form.patchValue({ ...task, requiredSkills: task.requiredSkills.join(', ') });
+        setChosenPeople(this.form.controls.people, task);
       }
     });
   }
@@ -148,8 +168,9 @@ export class TaskFormPage {
   }
 
   protected save(): void {
-    const { name, goal, completed, workerIds, updateFrequency, progress, supervisorId } =
+    const { name, goal, completed, updateFrequency, progress, requiredSkills } =
       this.form.getRawValue();
+    const people = readChosenPeople(this.form.controls.people);
     const projectId = this.targetProjectId();
 
     // The null and undefined checks are for TypeScript: a valid form always has these values.
@@ -157,7 +178,7 @@ export class TaskFormPage {
       this.form.invalid ||
       updateFrequency === null ||
       progress === null ||
-      supervisorId === null ||
+      people === null ||
       projectId === undefined
     ) {
       this.form.markAllAsTouched();
@@ -174,8 +195,8 @@ export class TaskFormPage {
       progress,
       completed,
       projectId,
-      supervisorId,
-      workerIds: parseUserIds(workerIds),
+      ...people,
+      requiredSkills: parseSkills(requiredSkills),
     };
     const taskId = this.taskId();
     const saveRequest =

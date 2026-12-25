@@ -24,6 +24,14 @@ export class UserService {
     return this.http.post<AuthTokens>(`${this.url}/login`, request);
   }
 
+  /**
+   * POST /api/user/resend-verification. Always answers 202, also when no unverified account has this
+   * address, and sends at most one email a minute.
+   */
+  resendVerification(email: string): Observable<void> {
+    return this.http.post<void>(`${this.url}/resend-verification`, { email });
+  }
+
   /** POST /api/user/refresh. The refresh token stops working after this call. */
   refresh(refreshToken: string): Observable<AuthTokens> {
     return this.http.post<AuthTokens>(`${this.url}/refresh`, { refreshToken });

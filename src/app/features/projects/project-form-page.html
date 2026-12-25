@@ -36,6 +36,15 @@
       <textarea class="input" id="goal" rows="4" formControlName="goal"></textarea>
     </app-form-field>
 
+    <app-form-field
+      label="Description (optional)"
+      fieldId="description"
+      hint="More about the project, for the team and for the AI. At most 4000 characters"
+      [control]="form.controls.description"
+    >
+      <textarea class="input" id="description" rows="6" formControlName="description"></textarea>
+    </app-form-field>
+
     <fieldset class="space-y-3">
       <legend class="mb-3 text-sm font-medium">Options</legend>
       <label class="flex gap-3 text-sm">
@@ -45,6 +54,16 @@
       <label class="flex gap-3 text-sm">
         <input class="checkbox" type="checkbox" formControlName="workerVisible" />
         Workers of a task can see this project
+      </label>
+      <label class="flex gap-3 text-sm">
+        <input class="checkbox" type="checkbox" formControlName="aiEnabled" />
+        <span>
+          Use AI in this project
+          <span class="block text-slate-600">
+            The AI can analyse reports and suggest tasks. The project, its tasks and reports are
+            sent to the AI service. Progress only changes when someone reviews an analysis.
+          </span>
+        </span>
       </label>
     </fieldset>
 

@@ -17,8 +17,13 @@
 
   <div class="space-y-6">
     @if (permissions().accept) {
-      <section class="card flex flex-wrap items-center justify-between gap-4" aria-label="Accept task">
-        <p class="text-sm">You have been assigned to this task. Accept it to start working on it.</p>
+      <section
+        class="card flex flex-wrap items-center justify-between gap-4"
+        aria-label="Accept task"
+      >
+        <p class="text-sm">
+          You have been assigned to this task. Accept it to start working on it.
+        </p>
         <button
           type="button"
           class="btn btn-primary"
@@ -28,7 +33,7 @@
           {{ isAccepting() ? 'Accepting…' : 'Accept task' }}
         </button>
       </section>
-    } @else if (task.accepted) {
+    } @else if (permissions().accepted) {
       <p class="text-sm"><span class="badge badge-success">You have accepted this task</span></p>
     }
 
@@ -52,6 +57,24 @@
         <div>
           <dt>Last updated</dt>
           <dd>{{ task.updatedAt | utcDate }}</dd>
+        </div>
+        <div>
+          <dt>Next update due</dt>
+          <dd>
+            {{
+              task.nextUpdateDueAt ? (task.nextUpdateDueAt | utcDate) : 'Not planned (completed)'
+            }}
+          </dd>
+        </div>
+        <div class="sm:col-span-2 lg:col-span-3">
+          <dt>Required skills</dt>
+          <dd class="flex flex-wrap gap-2">
+            @for (skill of task.requiredSkills; track skill) {
+              <span class="badge">{{ skill }}</span>
+            } @empty {
+              None
+            }
+          </dd>
         </div>
         <div>
           <dt>Supervisor</dt>
@@ -78,6 +101,14 @@
 
     @if (permissions().updateProgress) {
       <app-task-progress-form [task]="task" (updated)="showUpdatedTask($event)" />
+    }
+
+    @if (permissions().analysis) {
+      <app-task-analysis
+        [task]="task"
+        [aiAvailable]="permissions().aiAvailable"
+        (progressChanged)="details.reload()"
+      />
     }
 
     <app-task-reports [taskId]="task.id" [canSubmit]="permissions().submitReport" />

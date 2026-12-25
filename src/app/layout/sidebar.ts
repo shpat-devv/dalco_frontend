@@ -41,6 +41,7 @@ export class Sidebar {
   protected readonly menuItems: MenuItem[] = [
     { label: 'Projects', path: '/projects' },
     { label: 'My tasks', path: '/tasks' },
+    { label: 'Notifications', path: '/notifications' },
     { label: 'Account', path: '/account' },
   ];
 }

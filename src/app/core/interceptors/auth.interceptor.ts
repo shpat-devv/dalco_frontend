@@ -11,6 +11,7 @@ const ENDPOINTS_WITHOUT_TOKEN = [
   `${API_URL}/user/register`,
   `${API_URL}/user/refresh`,
   `${API_URL}/user/logout`,
+  `${API_URL}/user/resend-verification`,
 ];
 
 /**

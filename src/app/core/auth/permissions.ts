@@ -25,14 +25,56 @@ export function canUpdateProgress(
   return isSupervisor || canManageProject(user, project);
 }
 
+/**
+ * The AI analysis of a task: requesting, reading and reviewing it. The project owner and the supervisor
+ * of the task, the same people who may change the progress. Workers never (the backend answers 403).
+ */
+export function canUseTaskAnalysis(
+  user: User | null,
+  task: ProjectTask,
+  project: Project | null,
+): boolean {
+  return canUpdateProgress(user, task, project);
+}
+
+/**
+ * Whether to show buttons that ask the AI. Hidden when the project has AI switched off. A supervisor
+ * may not be allowed to read the project (null): then the button is shown, and the backend answers 409
+ * if AI is off.
+ */
+export function isAiAvailable(project: Project | null): boolean {
+  return project === null || project.aiEnabled;
+}
+
+/** AI task suggestions for a project: only the owner, and only when AI is switched on. */
+export function canSuggestTasks(user: User | null, project: Project | null): boolean {
+  return canManageProject(user, project) && project !== null && project.aiEnabled;
+}
+
 /** Only workers of the task. The project owner may not, unless they are also a worker. */
 export function canSubmitReport(user: User | null, task: ProjectTask): boolean {
   return user !== null && task.workerIds.includes(user.id);
 }
 
-/** Only a worker of the task who has not accepted it yet. The backend only sends `accepted` to workers. */
-export function canAcceptTask(task: ProjectTask): boolean {
-  return task.accepted === false;
+/**
+ * Whether `user` is a worker of the task and has accepted it.
+ *
+ * The backend tells the project owner who accepted (`acceptedWorkerIds`) and everyone else whether they
+ * accepted themselves (`accepted`). The owner can also be a worker, so both are checked.
+ */
+export function hasAcceptedTask(user: User | null, task: ProjectTask): boolean {
+  if (user === null || !task.workerIds.includes(user.id)) {
+    return false;
+  }
+  return task.accepted === true || (task.acceptedWorkerIds?.includes(user.id) ?? false);
+}
+
+/**
+ * Only a worker of the task who has not accepted it yet. A supervisor who is not a worker also gets
+ * `accepted: false` from the backend, but has nothing to accept (the backend would answer 404).
+ */
+export function canAcceptTask(user: User | null, task: ProjectTask): boolean {
+  return user !== null && task.workerIds.includes(user.id) && !hasAcceptedTask(user, task);
 }
 
 /** Only the author. */

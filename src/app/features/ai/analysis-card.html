@@ -1,0 +1,121 @@
+@let item = analysis();
+
+<article class="space-y-4 text-sm" [attr.aria-label]="'Analysis of ' + (item.createdAt | utcDate)">
+  <div class="flex flex-wrap items-center gap-2">
+    <app-ai-label />
+    <span class="badge" [class]="statusClass()">{{ statusLabel() }}</span>
+    <span class="text-slate-600">
+      {{ item.createdAt | utcDate }} · based on {{ item.reportCount }}
+      {{ item.reportCount === 1 ? 'report' : 'reports' }}
+    </span>
+  </div>
+
+  <p class="wrap-anywhere whitespace-pre-line">{{ item.summary }}</p>
+
+  @if (item.alignment) {
+    <div>
+      <h4 class="font-medium">Fit with the goal</h4>
+      <p class="mt-1 wrap-anywhere whitespace-pre-line">{{ item.alignment }}</p>
+    </div>
+  }
+
+  @if (item.blockers.length > 0) {
+    <div>
+      <h4 class="font-medium">Blockers</h4>
+      <ul class="mt-1 list-disc space-y-1 pl-5">
+        @for (blocker of item.blockers; track $index) {
+          <li class="wrap-anywhere">
+            {{ blocker.text }}
+            @for (reportId of blocker.reportIds; track reportId) {
+              <a class="link ml-1" [routerLink]="['/reports', reportId]">Report {{ reportId }}</a>
+            }
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  @if (item.nextSteps.length > 0) {
+    <div>
+      <h4 class="font-medium">Suggested next steps</h4>
+      <ul class="mt-1 list-disc space-y-1 pl-5">
+        @for (step of item.nextSteps; track $index) {
+          <li class="wrap-anywhere">{{ step }}</li>
+        }
+      </ul>
+    </div>
+  }
+
+  <p>
+    <span class="font-medium">Suggested progress:</span>
+    {{ item.suggestedProgress === null ? 'No suggestion' : item.suggestedProgress + '%' }}
+    <span class="text-slate-600">(now {{ task().progress }}%)</span>
+  </p>
+
+  @if (item.reviewedAt) {
+    <p class="rounded-md bg-slate-50 px-3 py-2 text-slate-700">
+      Reviewed by {{ reviewerLabel() }} on {{ item.reviewedAt | utcDate }}.
+      @if (item.reviewNote) {
+        <span class="wrap-anywhere whitespace-pre-line">Note: {{ item.reviewNote }}</span>
+      }
+    </p>
+  }
+
+  @if (isReviewing()) {
+    <form
+      class="space-y-4 rounded-md border border-slate-200 p-4"
+      [formGroup]="form"
+      (ngSubmit)="save()"
+    >
+      <p class="text-slate-600">
+        Choose the progress to save. It replaces the current progress of the task.
+      </p>
+      <div>
+        <label class="mb-2 flex justify-between font-medium" [for]="'review-progress-' + item.id">
+          Progress
+          <span class="tabular-nums">{{ form.controls.progress.value }}%</span>
+        </label>
+        <input
+          class="w-full accent-brand-600"
+          type="range"
+          min="0"
+          max="100"
+          [id]="'review-progress-' + item.id"
+          formControlName="progress"
+        />
+      </div>
+      <label class="flex gap-3">
+        <input class="checkbox" type="checkbox" formControlName="completed" />
+        Completed (sets the progress to 100%)
+      </label>
+      <app-form-field
+        label="Note (optional)"
+        hint="At most 300 characters"
+        [fieldId]="'review-note-' + item.id"
+        [control]="form.controls.note"
+      >
+        <textarea
+          class="input"
+          rows="2"
+          [id]="'review-note-' + item.id"
+          formControlName="note"
+        ></textarea>
+      </app-form-field>
+
+      <app-form-error [message]="serverError()" />
+
+      <div class="flex flex-wrap gap-3">
+        <button type="submit" class="btn btn-primary" [disabled]="isSaving()">
+          {{ isSaving() ? 'Saving…' : 'Save review' }}
+        </button>
+        <button type="button" class="btn btn-secondary" (click)="isReviewing.set(false)">
+          Cancel
+        </button>
+      </div>
+    </form>
+  } @else {
+    <button type="button" class="btn btn-secondary" (click)="startReview()">
+      {{ item.reviewedAt ? 'Review again' : 'Review and set progress' }}
+    </button>
+  }
+</article>

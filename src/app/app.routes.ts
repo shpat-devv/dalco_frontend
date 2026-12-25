@@ -46,6 +46,14 @@ export const routes: Routes = [
           import('./features/reports/report-detail-page').then((m) => m.ReportDetailPage),
       },
       {
+        path: 'notifications',
+        title: 'Notifications | Dalco',
+        loadComponent: () =>
+          import('./features/notifications/notification-list-page').then(
+            (m) => m.NotificationListPage,
+          ),
+      },
+      {
         path: 'account',
         title: 'Account | Dalco',
         loadComponent: () => import('./features/account/account-page').then((m) => m.AccountPage),

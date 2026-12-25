@@ -19,6 +19,12 @@
         <dt>Goal</dt>
         <dd class="whitespace-pre-line">{{ currentProject.goal }}</dd>
       </div>
+      @if (currentProject.description) {
+        <div class="sm:col-span-2 lg:col-span-3">
+          <dt>Description</dt>
+          <dd class="font-normal whitespace-pre-line">{{ currentProject.description }}</dd>
+        </div>
+      }
       <div>
         <dt>Type</dt>
         <dd>{{ currentProject.type }}</dd>
@@ -39,8 +45,16 @@
         <dt>Visible to workers</dt>
         <dd>{{ currentProject.workerVisible ? 'Yes' : 'No' }}</dd>
       </div>
+      <div>
+        <dt>AI</dt>
+        <dd>{{ currentProject.aiEnabled ? 'On' : 'Off' }}</dd>
+      </div>
     </dl>
   </section>
+
+  @if (canSuggest()) {
+    <div class="mt-8"><app-task-suggestions [projectId]="projectId()" /></div>
+  }
 
   <section class="mt-8" aria-labelledby="tasks-title">
     <div class="mb-4 flex items-center justify-between gap-4">
