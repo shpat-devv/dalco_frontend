@@ -53,7 +53,6 @@ You need [Node.js](https://nodejs.org) (a version supported by Angular 22) and t
 | `npm start`                        | Runs the app for development                        |
 | `npm test`                         | Runs the unit tests, and again after every change   |
 | `npm run build`                    | Makes the production version in `dist/`             |
-| `npm run serve:ssr:dalco-frontend` | Runs the production version (after `npm run build`) |
 | `npx prettier --write src`         | Formats the code                                    |
 
 ### Trying email verification by hand
@@ -78,7 +77,6 @@ there into the browser. With a key set, it sends real emails. Addresses on reser
 | [RxJS](https://rxjs.dev)                     | `Observable`, the type Angular uses for HTTP requests |
 | [Tailwind CSS 4](https://tailwindcss.com)    | Styling with classes in the templates                 |
 | [Vitest](https://vitest.dev)                 | Unit tests (the `*.spec.ts` files)                    |
-| Express, `@angular/ssr`                      | The small web server in `src/server.ts`               |
 
 There is no component library. The buttons, forms and dialogs are our own and live in `src/app/shared`.
 
@@ -188,11 +186,12 @@ corner of the screen.
 ```
 
 The browser only talks to `localhost:4200`, and the development server passes everything that starts with
-`/api` on to the backend. This is needed because the backend has no CORS configuration, so browsers refuse to
-call it directly from another address.
+`/api` on to the backend. This is needed because the backend only allows calls from
+the deployed website, so browsers refuse to call it directly from another address.
 
-**In all other cases** change `API_BASE_URL` in [api.config.ts](src/app/core/config/api.config.ts). Keep it empty
-when the website and the API share one address. See [Going to production](#going-to-production).
+**For the deployed website** change `API_BASE_URL` in
+[api-base-url.production.ts](src/app/core/config/api-base-url.production.ts). Keep it empty when the website and the
+API share one address. See [Going to production](#going-to-production).
 
 ## How login works
 
@@ -441,20 +440,13 @@ Write the rule in `shared/forms/validators.ts` and its message in `shared/forms/
 
 ## Going to production
 
-`npm run build` creates `dist/dalco-frontend`. Two things need attention:
+`npm run build` creates plain files in `dist/dalco-frontend/browser`. Any web server for static files can host them;
+no Node.js server is needed, because every page is drawn in the browser. The website runs on Azure Static Web Apps.
 
-1. **The address of the API.** The proxy only exists during development. Choose one:
-   - Put the website and the API behind one address with a reverse proxy such as nginx, which sends `/api` to the
-     backend. Nothing changes in the frontend. The proxy must send **`/link` to the backend as well**: the links in
-     the verification and invitation emails open pages there. Set the backend's `Email:PublicBaseUrl` to that
-     public address, because the backend builds the links in its emails from it.
-   - Give the API its own address. Then set `API_BASE_URL`, and add a CORS policy to the backend that allows the
-     address of the website.
-2. **The host name.** The Angular server refuses host names it does not know. Only `localhost` is allowed now.
-   Add yours to `allowedHosts` in `angular.json`, or set the environment variable `NG_ALLOWED_HOSTS`.
-
-The server only delivers the files. Pages are drawn in the browser, because the login tokens are there
-(see `app.routes.server.ts`).
+1. **The address of the API** is in [api-base-url.production.ts](src/app/core/config/api-base-url.production.ts).
+2. **The backend must allow the website** (CORS): set its `Frontend__Url` setting to the address of the website.
+3. **Every unknown address must return `index.html`**, or reloading a page such as `/projects/5` gives a 404. On Azure
+   [staticwebapp.config.json](public/staticwebapp.config.json) does this.
 
 ## Known limitations
 

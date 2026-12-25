@@ -254,7 +254,7 @@ A record the user may not see gives **404**. A record they may see but not chang
 - `PUT` replaces everything: send every field, or `description`, `requiredSkills` and `aiEnabled` are
   cleared or switched off.
 - `updatedAt` is in UTC, but GET requests return it **without** the `Z` that marks UTC.
-- The backend has no CORS configuration, so a browser may only call it from the same origin.
+- A browser may only call the backend from the same origin or from the website in its `Frontend:Url` setting.
 
 ## AI features and limits
 
@@ -284,4 +284,4 @@ Rules the frontend must keep (code: `src/app/features/ai/`, `src/app/services/ai
   component, `src/app/features/tasks/people-picker.ts`, so a search can replace it later. Don't invent an
   endpoint.
 - **Changing account details, resetting a forgotten password:** no endpoints, left out for now.
-- **CORS:** none. In development `proxy.conf.json` forwards `/api` to `http://localhost:5148`.
+- **CORS:** only the address in the `Frontend:Url` setting. In development `proxy.conf.json` forwards `/api` to `http://localhost:5148`.

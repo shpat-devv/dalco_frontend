@@ -53,7 +53,7 @@ You will rarely need to edit these. Know what they are so you can ignore them wi
 | --- | --- |
 | [package.json](package.json) | The list of libraries the app uses, and the commands: `npm start` (run in development), `npm run build`, `npm test`. |
 | `package-lock.json` | Exact versions of every library. Updated automatically by `npm install`; never edit by hand. |
-| [angular.json](angular.json) | Settings for the Angular CLI (`ng`): where the code starts (`src/main.ts`), the global CSS file, the `public/` folder, server-side rendering, and the dev-server proxy. |
+| [angular.json](angular.json) | Settings for the Angular CLI (`ng`): where the code starts (`src/main.ts`), the global CSS file, the `public/` folder, the backend address for production builds, and the dev-server proxy. |
 | [proxy.conf.json](proxy.conf.json) | In development, forwards every request to `/api/...` to the backend at `http://localhost:5148`. |
 | [tsconfig.json](tsconfig.json), [tsconfig.app.json](tsconfig.app.json), [tsconfig.spec.json](tsconfig.spec.json) | TypeScript compiler settings (for the whole project, for the app, and for the tests). |
 | [.postcssrc.json](.postcssrc.json) | Switches on Tailwind CSS (the utility classes like `text-sm`, `bg-white` in the HTML). |
@@ -77,11 +77,8 @@ These are the first files that run. Read them top to bottom in this order:
 | 1 | [src/index.html](src/index.html) | The single real HTML page of the website. It is almost empty: it only contains `<app-root></app-root>`, which is where Angular draws the whole app. |
 | 2 | [src/main.ts](src/main.ts) | **The starting point in the browser.** Starts Angular with the root component `App` and the settings from `app.config.ts`. |
 | — | [src/styles.css](src/styles.css) | Global CSS for every page: the brand colour and shared classes such as `.btn`, `.btn-primary`, `.card`, `.input`, `.table`, `.badge`. Most other styling is Tailwind classes directly in the HTML files. |
-| — | [src/main.server.ts](src/main.server.ts) | The starting point when Angular runs **on the server** (server-side rendering). Same as `main.ts`, but with the server settings. |
-| — | [src/server.ts](src/server.ts) | A small Express (Node.js) web server used for production (`npm run serve:ssr:dalco-frontend`). It serves the built files and hands every other address to Angular. Not used by `npm start`. |
 
-> In this app every page is actually drawn in the browser, not on the server, because the login tokens
-> only exist in the browser. See [src/app/app.routes.server.ts](src/app/app.routes.server.ts).
+> Every page is drawn in the browser. The website is only a set of files, so it needs no server of its own.
 
 ---
 
@@ -92,8 +89,6 @@ These are the first files that run. Read them top to bottom in this order:
 | [app.ts](src/app/app.ts) + [app.html](src/app/app.html) | **The root component** (`<app-root>`). Its HTML has only three things: the `<router-outlet />` where pages appear, the confirm dialog, and the notification pop-ups. |
 | [app.config.ts](src/app/app.config.ts) | Switches on app-wide features: the router (with the routes), HTTP calls (with the auth interceptor that adds the login token), and passing URL values like `:projectId` into page inputs. |
 | [app.routes.ts](src/app/app.routes.ts) | **The main route list.** Start here when you want to know which address shows which page. It includes the project and task route lists. |
-| [app.config.server.ts](src/app/app.config.server.ts) | Extra settings used only when running on the server. Builds on `app.config.ts`. |
-| [app.routes.server.ts](src/app/app.routes.server.ts) | Tells the server to leave drawing every page to the browser. |
 | [app.spec.ts](src/app/app.spec.ts) | Test for the root component. Every `*.spec.ts` file is a test, not app code. |
 
 ### Folders inside src/app/
@@ -358,7 +353,7 @@ Every 🔒 page is shown **inside** the Shell. The login, register and not-found
 | [auth/auth.guards.ts](src/app/core/auth/auth.guards.ts) | `authGuard` (must be logged in) and `guestGuard` (must be logged out). Used in `app.routes.ts`. |
 | [auth/permissions.ts](src/app/core/auth/permissions.ts) | Who may do what (edit project, update progress, write report, accept task, delete report). Pages use it to hide buttons. |
 | [interceptors/auth.interceptor.ts](src/app/core/interceptors/auth.interceptor.ts) | Runs on every HTTP request: adds the login token and retries after refreshing an expired token. |
-| [config/api.config.ts](src/app/core/config/api.config.ts) | The backend address. The only place that knows it. |
+| [config/api.config.ts](src/app/core/config/api.config.ts) | Start of every backend URL. The address is in [api-base-url.ts](src/app/core/config/api-base-url.ts) (development) and [api-base-url.production.ts](src/app/core/config/api-base-url.production.ts) (deployed website). |
 | [errors/error-message.ts](src/app/core/errors/error-message.ts) | Turns any backend error into a readable sentence. |
 | [notifications/notification.service.ts](src/app/core/notifications/notification.service.ts) | Shows the small "Saved." / error pop-ups: `notifications.success('…')`. |
 | [notifications/unread-notifications.service.ts](src/app/core/notifications/unread-notifications.service.ts) | Remembers the number of unread task notifications for the navbar badge. The shell refreshes it, the notifications page after "Mark as read"; logging out clears it. |
@@ -452,7 +447,7 @@ Example: you type `/projects/7` in the browser.
 | add a field to projects | [project.model.ts](src/app/models/project.model.ts) → `form` in [project-form-page.ts](src/app/features/projects/project-form-page.ts) → [project-form-page.html](src/app/features/projects/project-form-page.html) |
 | add a field to tasks | [task.model.ts](src/app/models/task.model.ts) → `form` in [task-form-page.ts](src/app/features/tasks/task-form-page.ts) → [task-form-page.html](src/app/features/tasks/task-form-page.html) |
 | call a new backend endpoint | the matching file in [services/](src/app/services/) |
-| change the backend address | [api.config.ts](src/app/core/config/api.config.ts) (production) or [proxy.conf.json](proxy.conf.json) (development) |
+| change the backend address | [api-base-url.production.ts](src/app/core/config/api-base-url.production.ts) (production) or [proxy.conf.json](proxy.conf.json) (development) |
 | change a validation error text | [validation-message.ts](src/app/shared/forms/validation-message.ts) |
 | change how many items a list shows | [paging.ts](src/app/shared/utils/paging.ts) |
 | change login / logout behaviour | [auth.service.ts](src/app/core/auth/auth.service.ts) |

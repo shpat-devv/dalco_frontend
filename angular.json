@@ -26,18 +26,16 @@
             ],
             "styles": [
               "src/styles.css"
-            ],
-            "server": "src/main.server.ts",
-            "outputMode": "server",
-            "security": {
-              "allowedHosts": ["localhost"]
-            },
-            "ssr": {
-              "entry": "src/server.ts"
-            }
+            ]
           },
           "configurations": {
             "production": {
+              "fileReplacements": [
+                {
+                  "replace": "src/app/core/config/api-base-url.ts",
+                  "with": "src/app/core/config/api-base-url.production.ts"
+                }
+              ],
               "budgets": [
                 {
                   "type": "initial",
